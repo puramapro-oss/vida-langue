@@ -56,6 +56,14 @@ export async function POST(req: NextRequest) {
       })
       .eq('id', sub.id)
 
+    // Journal §3 RETENTION-BRIEF.md — étape finale de l'échelle anti-résiliation.
+    await service.from('retention_events').insert({
+      user_id: user.id,
+      step: 'feedback',
+      action: 'accepted',
+      metadata: { reason: reason ?? 'unspecified' },
+    })
+
     // Check si prime wallet non débloquée → la marquer récupérée
     const { data: prime } = await service
       .from('welcome_primes')

@@ -26,6 +26,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@purama/retention": [
+        "../packages/purama-retention/src/index.ts"
       ]
     }
   },

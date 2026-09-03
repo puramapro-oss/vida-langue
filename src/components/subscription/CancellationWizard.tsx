@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertCircle, Clock, Sparkles } from 'lucide-react'
+import { AlertCircle, Clock } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 
@@ -13,7 +13,7 @@ const CANCELLATION_REASONS = [
   { id: 'other', label: 'Autre raison' },
 ] as const
 
-type Step = 'reason' | 'offer' | 'confirm'
+type Step = 'reason' | 'confirm'
 
 interface CancellationWizardProps {
   step: Step
@@ -22,7 +22,6 @@ interface CancellationWizardProps {
   onReasonChange: (reason: string) => void
   onBack: () => void
   onContinue: () => void
-  onAcceptOffer: () => void
   onConfirm: () => void
 }
 
@@ -33,13 +32,12 @@ export default function CancellationWizard({
   onReasonChange,
   onBack,
   onContinue,
-  onAcceptOffer,
   onConfirm,
 }: CancellationWizardProps) {
   if (step === 'reason') {
     return (
       <Card className="p-6">
-        <p className="text-xs uppercase tracking-wider text-emerald-300">Étape 1/3</p>
+        <p className="text-xs uppercase tracking-wider text-emerald-300">Étape 1/2</p>
         <h2 className="mt-2 text-xl font-bold text-white">Qu&apos;est-ce qui te pousse à partir ?</h2>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           Pas d&apos;appel ni de justification. On recueille juste ton retour pour s&apos;améliorer.
@@ -78,55 +76,6 @@ export default function CancellationWizard({
     )
   }
 
-  if (step === 'offer') {
-    return (
-      <Card className="p-6">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/10">
-            <Sparkles className="h-5 w-5 text-emerald-400" />
-          </div>
-          <div className="flex-1">
-            <p className="text-xs uppercase tracking-wider text-emerald-300">Étape 2/3</p>
-            <h2 className="mt-2 text-xl font-bold text-white">Offre spéciale : -50% à vie</h2>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              On ne veut pas te perdre. Voici une dernière proposition : garde VEDA pour la moitié du prix, à vie.
-            </p>
-            <div className="mt-4 rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-4">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold text-emerald-300">4,99 €</span>
-                <span className="text-sm text-[var(--text-muted)] line-through">9,99 €</span>
-                <span className="text-sm text-[var(--text-secondary)]">/ mois</span>
-              </div>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                Prix gelé à vie. Toutes les fonctionnalités. Tu peux annuler quand tu veux.
-              </p>
-            </div>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Button variant="secondary" onClick={onBack} className="w-full sm:w-auto">
-                Retour
-              </Button>
-              <Button
-                onClick={onAcceptOffer}
-                disabled={busy}
-                className="w-full bg-emerald-600 hover:bg-emerald-700 sm:flex-1"
-              >
-                {busy ? 'Traitement…' : 'Prendre l\'offre'}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={onContinue}
-                disabled={busy}
-                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
-              >
-                Refuser et continuer
-              </Button>
-            </div>
-          </div>
-        </div>
-      </Card>
-    )
-  }
-
   if (step === 'confirm') {
     return (
       <Card className="p-6">
@@ -135,7 +84,7 @@ export default function CancellationWizard({
             <AlertCircle className="h-5 w-5 text-amber-400" />
           </div>
           <div className="flex-1">
-            <p className="text-xs uppercase tracking-wider text-amber-300">Étape 3/3 · Confirmation</p>
+            <p className="text-xs uppercase tracking-wider text-amber-300">Étape 2/2 · Confirmation</p>
             <h2 className="mt-2 text-xl font-bold text-white">On est sûrs ?</h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
               Ton abonnement sera annulé. Tu garderas accès jusqu&apos;à la fin de ta période payée.

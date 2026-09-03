@@ -10,8 +10,15 @@ import Button from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import PrimeTracker from '@/components/wallet/PrimeTracker'
 import CancellationWizard from '@/components/subscription/CancellationWizard'
+import RetentionLadder from '@/components/subscription/RetentionLadder'
+import type { RetentionStep } from '@purama/retention'
 
-type Step = 'overview' | 'reason' | 'offer' | 'confirm'
+type Step = 'overview' | 'reason' | 'ladder' | 'confirm'
+
+interface RetentionData {
+  steps: RetentionStep[]
+  pertes: { filleulsActifs: number; gainsParrainageCents: number }
+}
 
 interface SubscriptionRow {
   id: string
@@ -40,6 +47,7 @@ export default function AbonnementPage() {
   const [reason, setReason] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [retention, setRetention] = useState<RetentionData | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -80,23 +88,51 @@ export default function AbonnementPage() {
     }
   }
 
-  async function acceptHalfPriceOffer() {
+  async function loadRetentionLadder() {
     setBusy(true)
     try {
-      const res = await fetch('/api/stripe/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: 'half_lifetime' }),
-      })
+      const res = await fetch('/api/subscription/retention')
       const data = await res.json()
-      if (!res.ok || !data.url) {
-        toast.error(data.error ?? "Impossible d'activer l'offre.")
+      if (!res.ok) {
+        // Aucune échelle disponible (ex: pas d'abonnement actif) → confirmation directe.
+        setStep('confirm')
         setBusy(false)
         return
       }
-      window.location.href = data.url
+      setRetention({ steps: data.steps, pertes: data.pertes })
+      setStep('ladder')
     } catch {
-      toast.error('Erreur serveur.')
+      setStep('confirm')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function runRetentionAction(
+    ladderStep: 'pause' | 'annuel' | 'discount50',
+    payload?: { months?: 1 | 2 | 3 },
+  ): Promise<{ ok: boolean; message: string }> {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/subscription/retention/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step: ladderStep, ...payload }),
+      })
+      const data = await res.json()
+      if (data.ok) {
+        toast.success(data.message)
+        const { data: subData } = await supabase.from('subscriptions').select('*').eq('user_id', user!.id).maybeSingle()
+        if (subData) setSub(subData as SubscriptionRow)
+      } else {
+        toast.error(data.message ?? data.error ?? 'Action impossible.')
+      }
+      return data
+    } catch {
+      const err = { ok: false, message: 'Erreur réseau.' }
+      toast.error(err.message)
+      return err
+    } finally {
       setBusy(false)
     }
   }
@@ -216,7 +252,7 @@ export default function AbonnementPage() {
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-white">Besoin de partir ?</p>
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    3 étapes honnêtes. Pas d&apos;appel, pas de justification obligatoire.
+                    Quelques étapes honnêtes. Pas d&apos;appel, pas de justification obligatoire.
                   </p>
                   <button
                     onClick={() => setStep('reason')}
@@ -231,22 +267,37 @@ export default function AbonnementPage() {
         </div>
       )}
 
-      {(step === 'reason' || step === 'offer' || step === 'confirm') && (
+      {step === 'reason' && (
         <CancellationWizard
-          step={step}
+          step="reason"
           reason={reason}
           busy={busy}
           onReasonChange={setReason}
-          onBack={() => {
-            if (step === 'reason') setStep('overview')
-            else if (step === 'offer') setStep('reason')
-            else if (step === 'confirm') setStep('offer')
-          }}
-          onContinue={() => {
-            if (step === 'reason') setStep('offer')
-            else if (step === 'offer') setStep('confirm')
-          }}
-          onAcceptOffer={acceptHalfPriceOffer}
+          onBack={() => setStep('overview')}
+          onContinue={loadRetentionLadder}
+          onConfirm={() => {}}
+        />
+      )}
+
+      {step === 'ladder' && retention && (
+        <RetentionLadder
+          steps={retention.steps}
+          pertes={retention.pertes}
+          busy={busy}
+          onAction={runRetentionAction}
+          onSkipToConfirm={() => setStep('confirm')}
+          onAllDeclined={() => setStep('confirm')}
+        />
+      )}
+
+      {step === 'confirm' && (
+        <CancellationWizard
+          step="confirm"
+          reason={reason}
+          busy={busy}
+          onReasonChange={setReason}
+          onBack={() => setStep(retention ? 'ladder' : 'reason')}
+          onContinue={() => {}}
           onConfirm={confirmCancellation}
         />
       )}
