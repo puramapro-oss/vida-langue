@@ -83,7 +83,7 @@ export default function SettingsPage() {
     setTheme(next)
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.theme = next
-      localStorage.setItem('vida_theme', next)
+      try { localStorage.setItem('vida_theme', next) } catch { /* stockage refusé (navigation privée, quota 0, verrouillage iOS) : ne jamais bloquer l'UI */ }
     }
     toast.success(next === 'dark' ? 'Mode sombre active' : 'Mode clair active')
   }
