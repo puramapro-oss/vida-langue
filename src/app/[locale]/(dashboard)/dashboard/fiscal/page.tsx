@@ -138,7 +138,7 @@ export default function DashboardFiscalPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 px-2 py-4">
+    <main id="contenu-principal" tabIndex={-1} className="mx-auto max-w-3xl space-y-6 px-2 py-4 outline-none">
       <div className="flex items-center gap-3">
         <Calculator className="h-6 w-6 text-emerald-300" />
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold text-white sm:text-3xl">

@@ -175,7 +175,7 @@ export default function AbonnementPage() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-2 py-4">
+    <main id="contenu-principal" tabIndex={-1} className="mx-auto max-w-2xl space-y-6 px-2 py-4 outline-none">
       <div className="flex items-center gap-3">
         <Link href="/dashboard/settings" className="text-sm text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1">
           <ArrowLeft className="h-4 w-4" /> Réglages

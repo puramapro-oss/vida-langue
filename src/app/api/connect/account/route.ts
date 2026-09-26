@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
+import { checkLayer1Identity } from '@purama/antifraud'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
@@ -26,7 +27,7 @@ export async function POST() {
     // Gate : vérifier wallet ≥ 5€ OU prime débloquée
     const { data: profile } = await service
       .from('profiles')
-      .select('wallet_balance, email, full_name')
+      .select('wallet_balance, email, full_name, phone_number, phone_verified_at')
       .eq('id', user.id)
       .maybeSingle()
 
@@ -45,6 +46,31 @@ export async function POST() {
           error: 'Onboarding Stripe Connect disponible à partir de 5€ dans le wallet OU prime débloquée (J+30).',
           walletEur,
           primeUnlocked,
+        },
+        { status: 403 },
+      )
+    }
+
+    // Antifraud layer-1 : téléphone vérifié requis avant Connect onboarding
+    const phoneStatus = profile?.phone_verified_at
+      ? ('verified' as const)
+      : profile?.phone_number
+        ? ('pending_otp' as const)
+        : ('unverified' as const)
+
+    const identityCheck = checkLayer1Identity({
+      phoneVerificationStatus: phoneStatus,
+      ibanFingerprint: null, // IBAN sera enregistré lors du 1er retrait
+      kycStatus: 'not_started', // KYC sera géré par Stripe Connect lui-même
+    })
+
+    if (!identityCheck.complete || identityCheck.missing.includes('phone_verified')) {
+      return NextResponse.json(
+        {
+          error:
+            'Vérification du téléphone requise avant de pouvoir créer un compte de paiement. Va dans Paramètres > Sécurité pour vérifier ton numéro.',
+          reason: 'phone_not_verified',
+          phoneStatus,
         },
         { status: 403 },
       )

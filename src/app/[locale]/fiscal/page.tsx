@@ -33,7 +33,7 @@ const THRESHOLDS = [
 
 export default function FiscalPage() {
   return (
-    <main className="relative min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--bg-void)] pb-20 pt-16">
+    <main id="contenu-principal" tabIndex={-1} className="relative min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--bg-void)] pb-20 pt-16 outline-none">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute left-1/2 top-0 h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[120px]" />
       </div>
