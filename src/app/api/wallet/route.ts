@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createServerSupabaseClient } from '@/lib/supabase-server'
 import {
   fingerprintValue,
   isValidIbanFormat,
@@ -14,14 +15,16 @@ const supabase = createClient(
 )
 
 export async function GET(request: NextRequest) {
-  const userId = request.headers.get('x-user-id')
-  if (!userId) {
+  const supabaseAuth = await createServerSupabaseClient()
+  const { data: { user } } = await supabaseAuth.auth.getUser()
+  if (!user) {
     return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
   }
+  const userId = user.id
 
   const [{ data: wallet }, { data: transactions }, { data: withdrawals }] = await Promise.all([
     supabase.from('wallets').select('*').eq('user_id', userId).single(),
-    supabase.from('wallet_transactions').select('*').order('created_at', { ascending: false }).limit(50),
+    supabase.from('wallet_transactions').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
     supabase.from('withdrawals').select('*').eq('user_id', userId).order('requested_at', { ascending: false }),
   ])
 
@@ -35,8 +38,15 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { user_id, amount, iban } = await request.json()
-    if (!user_id || !amount || !iban) {
+    const supabaseAuth = await createServerSupabaseClient()
+    const { data: { user } } = await supabaseAuth.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Non authentifie' }, { status: 401 })
+    }
+    const user_id = user.id
+
+    const { amount, iban } = await request.json()
+    if (!amount || !iban) {
       return NextResponse.json({ error: 'Parametres manquants' }, { status: 400 })
     }
 
