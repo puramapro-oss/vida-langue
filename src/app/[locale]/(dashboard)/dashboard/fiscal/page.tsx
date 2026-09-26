@@ -166,7 +166,7 @@ export default function DashboardFiscalPage() {
               On le vérifie via l&apos;INSEE (gratuit, officiel).
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <input
+              <input aria-label="SIRET 14 chiffres"
                 type="text"
                 value={siretInput}
                 onChange={(e) => setSiretInput(e.target.value)}

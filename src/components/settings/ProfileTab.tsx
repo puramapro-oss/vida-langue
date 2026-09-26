@@ -72,7 +72,7 @@ export default function ProfileTab({ user, profile, profileForm, setProfileForm,
           <label className="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]">
             Bio
           </label>
-          <textarea
+          <textarea aria-label="Decris-toi en quelques mots..."
             value={profileForm.bio}
             onChange={(e) => setProfileForm((f) => ({ ...f, bio: e.target.value }))}
             rows={3}

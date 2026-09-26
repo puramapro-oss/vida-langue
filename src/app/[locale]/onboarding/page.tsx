@@ -266,7 +266,7 @@ export default function OnboardingPage() {
                     </button>
                   ))}
                 </div>
-                <input
+                <input aria-label="Ou écris la tienne…"
                   value={identity}
                   onChange={(e) => setIdentity(e.target.value)}
                   placeholder="Ou écris la tienne…"

@@ -264,7 +264,7 @@ export default function HoloTalkPage() {
           >
             <Mic className="h-4 w-4" />
           </button>
-          <input
+          <input aria-label="Tape ou clique sur le micro…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Tape ou clique sur le micro…"
