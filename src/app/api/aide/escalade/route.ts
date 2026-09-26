@@ -29,49 +29,65 @@ export async function POST(req: NextRequest) {
     })
 
     // Send email via Resend
+    // R3 chaos : "succès factice" — les 2 résultats de fetch n'étaient jamais
+    // vérifiés (ni assignés) ni bornés dans le temps : un hang bloquait la route,
+    // et un échec Resend restait invisible (la réponse disait toujours success:true
+    // même si l'admin/l'utilisateur ne recevait jamais l'email).
     const resendKey = process.env.RESEND_API_KEY
+    let emailsSent = false
     if (resendKey) {
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: `${APP_NAME} <contact@purama.dev>`,
-          to: ['purama.pro@gmail.com'],
-          subject: `[Escalade ${APP_NAME}] ${name ?? 'Anonyme'} — ${email}`,
-          html: `
-            <h2>Escalade support ${APP_NAME}</h2>
-            <p><strong>Nom :</strong> ${name ?? 'Non renseigne'}</p>
-            <p><strong>Email :</strong> ${email}</p>
-            <p><strong>Message :</strong></p>
-            <p>${message.replace(/\n/g, '<br>')}</p>
-          `,
-        }),
-      })
+      try {
+        const adminRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: `${APP_NAME} <contact@purama.dev>`,
+            to: ['purama.pro@gmail.com'],
+            subject: `[Escalade ${APP_NAME}] ${name ?? 'Anonyme'} — ${email}`,
+            html: `
+              <h2>Escalade support ${APP_NAME}</h2>
+              <p><strong>Nom :</strong> ${name ?? 'Non renseigne'}</p>
+              <p><strong>Email :</strong> ${email}</p>
+              <p><strong>Message :</strong></p>
+              <p>${message.replace(/\n/g, '<br>')}</p>
+            `,
+          }),
+          signal: AbortSignal.timeout(15_000),
+        })
 
-      // Confirmation to user
-      await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: `${APP_NAME} <contact@purama.dev>`,
-          to: [email],
-          subject: `Votre demande a ete recue — ${APP_NAME}`,
-          html: `
-            <p>Bonjour ${name ?? ''},</p>
-            <p>Nous avons bien recu votre message. Notre equipe vous repondra sous 24h.</p>
-            <p>A bientot,<br>L'equipe ${APP_NAME} 🌱</p>
-          `,
-        }),
-      })
+        // Confirmation to user
+        const userRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: `${APP_NAME} <contact@purama.dev>`,
+            to: [email],
+            subject: `Votre demande a ete recue — ${APP_NAME}`,
+            html: `
+              <p>Bonjour ${name ?? ''},</p>
+              <p>Nous avons bien recu votre message. Notre equipe vous repondra sous 24h.</p>
+              <p>A bientot,<br>L'equipe ${APP_NAME} 🌱</p>
+            `,
+          }),
+          signal: AbortSignal.timeout(15_000),
+        })
+
+        emailsSent = adminRes.ok && userRes.ok
+        if (!emailsSent) {
+          console.error('[aide/escalade] Resend error', adminRes.status, userRes.status)
+        }
+      } catch (emailErr) {
+        console.error('[aide/escalade] Resend fetch failed', emailErr)
+      }
     }
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, email_sent: emailsSent })
   } catch {
     return NextResponse.json({ error: 'Erreur serveur.' }, { status: 500 })
   }
