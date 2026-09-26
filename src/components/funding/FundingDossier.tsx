@@ -51,6 +51,7 @@ export default function FundingDossier({ aides, cumul, onBack, onNext }: Props) 
                 href={aide.url_officielle}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`Site officiel de ${aide.nom ?? 'l’aide'}`}
                 className="text-emerald-400 hover:text-emerald-300"
               >
                 <ExternalLink className="w-4 h-4" />
