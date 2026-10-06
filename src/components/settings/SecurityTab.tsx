@@ -4,8 +4,7 @@ import Link from 'next/link'
 import Card from '@/components/ui/Card'
 import Button from '@/components/ui/Button'
 import { formatDate } from '@/lib/utils'
-import { createClient } from '@/lib/supabase'
-import { toast } from 'sonner'
+import PasswordChangeForm from './PasswordChangeForm'
 
 interface SecurityTabProps {
   user: {
@@ -16,27 +15,11 @@ interface SecurityTabProps {
 }
 
 export default function SecurityTab({ user }: SecurityTabProps) {
-  const supabase = createClient()
-
-  const handleResetPassword = async () => {
-    if (!user?.email) return
-    const res = await supabase.auth.resetPasswordForEmail(user.email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/dashboard/settings`,
-    })
-    if (res.error) toast.error('Erreur')
-    else toast.success('Email envoye a ' + user.email)
-  }
-
   return (
     <div className="flex flex-col gap-4" data-testid="security-tab">
       <Card className="p-6">
         <h2 className="mb-4 font-semibold text-[var(--text-primary)]">Mot de passe</h2>
-        <Button variant="secondary" onClick={handleResetPassword} data-testid="reset-password-btn">
-          Changer le mot de passe
-        </Button>
-        <p className="mt-2 text-xs text-[var(--text-muted)]">
-          Un email de reinitialisation sera envoye a ton adresse.
-        </p>
+        <PasswordChangeForm />
       </Card>
 
       <Card className="p-6">
