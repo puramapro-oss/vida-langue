@@ -14,7 +14,7 @@
 import 'server-only'
 
 import { createServiceClient } from '@/lib/supabase'
-import { stripe } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
 import { VIDA_PRICE_YEARLY } from '@/lib/stripe-prices'
 import type { RetentionStep } from '@purama/retention'
 
@@ -104,7 +104,7 @@ export async function pauseSubscription(userId: string, months: 1 | 2 | 3): Prom
   if (!sub?.stripe_subscription_id) return { ok: false, message: 'Aucun abonnement actif à mettre en pause.' }
 
   const resumesAt = Math.floor(Date.now() / 1000) + months * 30 * 24 * 3600
-  await stripe.subscriptions.update(sub.stripe_subscription_id, {
+  await getStripe().subscriptions.update(sub.stripe_subscription_id, {
     pause_collection: { behavior: 'void', resumes_at: resumesAt },
   })
   await logRetentionEvent(userId, 'pause', 'accepted', { months })
@@ -120,10 +120,10 @@ export async function applyAnnualDiscount(userId: string): Promise<RetentionActi
   if (!sub?.stripe_subscription_id) return { ok: false, message: 'Aucun abonnement actif à modifier.' }
   if (sub.plan === 'build') return { ok: false, message: 'Vous êtes déjà sur la formule annuelle.' }
 
-  const stripeSub = await stripe.subscriptions.retrieve(sub.stripe_subscription_id)
+  const stripeSub = await getStripe().subscriptions.retrieve(sub.stripe_subscription_id)
   const item = stripeSub.items.data[0]
 
-  await stripe.subscriptions.update(sub.stripe_subscription_id, {
+  await getStripe().subscriptions.update(sub.stripe_subscription_id, {
     items: [{ id: item.id, price: VIDA_PRICE_YEARLY }],
     proration_behavior: 'none',
     metadata: { ...stripeSub.metadata, plan: 'build' },
@@ -157,7 +157,7 @@ export async function applyDiscount50Coupon(userId: string): Promise<RetentionAc
   }
 
   try {
-    await stripe.subscriptions.update(sub.stripe_subscription_id, { discounts: [{ coupon: SAVE50_COUPON_ID }] })
+    await getStripe().subscriptions.update(sub.stripe_subscription_id, { discounts: [{ coupon: SAVE50_COUPON_ID }] })
   } catch (err) {
     await service.from('promo_codes_log').delete().eq('id', lock.data!.id)
     throw err
