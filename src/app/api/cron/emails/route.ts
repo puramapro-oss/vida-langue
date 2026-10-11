@@ -1,10 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase'
 import { APP_NAME, APP_DOMAIN, APP_COLOR, COMPANY_INFO } from '@/lib/constants'
 import { assertCronAuth } from '@/lib/cron-auth'
-
-const resend = new Resend(process.env.RESEND_API_KEY!)
+import { getResend } from '@/lib/resend'
 
 // 10 email types with day offsets
 const EMAIL_SEQUENCE = [
@@ -193,7 +191,7 @@ export async function GET(request: NextRequest) {
 
         // Send email
         try {
-          await resend.emails.send({
+          await getResend().emails.send({
             from: `${APP_NAME} <noreply@purama.dev>`,
             to: user.email,
             subject: `${seq.emoji} ${seq.subject}`,
