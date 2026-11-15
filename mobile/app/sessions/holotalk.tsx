@@ -13,10 +13,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { Background } from '@/components/Background';
+import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
-import { supabase } from '@/lib/supabase';
 import { readHoloThread, writeHoloThread } from '@/lib/journey-memory';
+import { profileNativeCode } from '@/lib/profile-native';
+import { supabase } from '@/lib/supabase';
 
 type Persona = {
   id: string;
@@ -81,6 +83,7 @@ const PERSONAS: Persona[] = [
 type Message = { role: 'user' | 'assistant'; content: string };
 
 export default function Holotalk() {
+  const { profile } = useAuth();
   const [persona, setPersona] = useState<Persona>(PERSONAS[0]);
   const [messages, setMessages] = useState<Message[]>(() => readHoloThread(PERSONAS[0].id) ?? []);
   const [input, setInput] = useState('');
@@ -125,7 +128,7 @@ export default function Holotalk() {
         body: JSON.stringify({
           persona: persona.id,
           targetLanguage: persona.language,
-          nativeLanguage: 'fr',
+          nativeLanguage: profileNativeCode(profile),
           language: persona.language,
           messages: optimistic,
         }),

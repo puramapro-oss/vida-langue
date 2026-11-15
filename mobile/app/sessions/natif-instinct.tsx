@@ -11,10 +11,12 @@ import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Background } from '@/components/Background';
+import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, type PhoneticResult } from '@/lib/api';
 import { readPhoneticDraft, writePhoneticDraft } from '@/lib/journey-memory';
+import { profileNativeCode } from '@/lib/profile-native';
 
 const LANGUAGES = [
   { code: 'en', label: 'Anglais', voice: 'en-US' },
@@ -26,6 +28,7 @@ const LANGUAGES = [
 ];
 
 export default function NatifInstinct() {
+  const { profile } = useAuth();
   const restored = readPhoneticDraft();
   const [text, setText] = useState(restored?.text ?? '');
   const [target, setTarget] = useState(
@@ -63,7 +66,7 @@ export default function NatifInstinct() {
       const res = await fetchPhonetic(
         {
           phrase: text.trim(),
-          nativeLanguage: 'fr',
+          nativeLanguage: profileNativeCode(profile),
           targetLanguage: target.code,
         },
         controller.signal

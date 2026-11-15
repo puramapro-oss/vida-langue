@@ -12,6 +12,7 @@ Correctifs Codex non recopiés: contrats TypeScript `codex/next5d-2-vida-langue`
 - HoloTalk : `/dashboard/sessions/holotalk` + `POST /api/holotalk`.
 - Progression : `POST /api/sessions` uniquement. Brouillon `sessionStorage` (`veda-journey:v1`) = reprise d'exercice, pas un second score.
 - Compte : `profiles.language_native` / `languages_learning` lus une fois. Lien vers `/onboarding`. Pas de second abonnement.
+- Mobile : `profileNativeCode` lit la même colonne `language_native`. Code à deux lettres, sinon `fr`. Cible HoloTalk = langue du persona.
 - ONE : aucun client PURAMA ONE dans ce dépôt. Non modifié.
 
 ## Contrats
@@ -23,8 +24,9 @@ Correctifs Codex non recopiés: contrats TypeScript `codex/next5d-2-vida-langue`
 
 ## Preuves
 
-- `npx vitest run` : 3 fichiers, 19 tests, exit 0 (dont `src/lib/journey-continuity.test.ts`, 13 tests).
-- `npx eslint` sur les fichiers du lot : exit 0.
-- `npx tsc --noEmit` : 0 erreur dans les fichiers du lot. 10 erreurs préexistantes hors lot (hypno, neuroflow, sleep, spiritual, settings, financer, HeroSection, GuidedSession).
+- `npx vitest run` : 4 fichiers, 21 tests, exit 0 (2026-11-15 22:40). Dont `journey-continuity` et `profile-native`.
+- `npx eslint` sur `src/lib/profile-native.ts` et son test : exit 0. Lot web précédent : exit 0.
+- `npx tsc --noEmit` : 0 erreur dans les fichiers du lot au contrôle précédent. 10 erreurs préexistantes hors lot (hypno, neuroflow, sleep, spiritual, settings, financer, HeroSection, GuidedSession).
+- GitNexus `impact` / `detect_changes` : NON EXÉCUTÉS. MCP gitnexus injoignable. CLI `node /Users/matissdornier/purama/.gitnexus/run.cjs` : `npm error code EPERM` sur le cache root-owned. Index `purama-master`, pas ce worktree.
 - Mobile : pas de `node_modules` local, `tsc` mobile non exécuté.
-- Navigateur : non exécuté (pas d'outil navigateur dans cette session, build web bloqué par les erreurs TS préexistantes).
+- Navigateur : non exécuté (pas d'outil navigateur, build web bloqué par les erreurs TS préexistantes).
