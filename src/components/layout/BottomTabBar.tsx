@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useLocale } from 'next-intl'
+import { isNavActive, withLocale } from '@/lib/journey-continuity'
 import { Home, Sparkles, Globe2, Compass, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -15,6 +17,7 @@ const TABS = [
 
 export default function BottomTabBar() {
   const pathname = usePathname()
+  const locale = useLocale()
 
   return (
     <nav
@@ -23,11 +26,11 @@ export default function BottomTabBar() {
       aria-label="Navigation principale"
     >
       {TABS.map(({ href, icon: Icon, label }) => {
-        const active = href === '/dashboard' ? pathname === '/dashboard' : (pathname === href || pathname.startsWith(href + '/'))
+        const active = isNavActive(pathname, href)
         return (
           <Link
             key={href}
-            href={href}
+            href={withLocale(locale, href)}
             data-testid={`tab-${href.split('/').pop() || 'home'}`}
             className={cn(
               'flex flex-1 flex-col items-center justify-center gap-1 py-3 text-xs font-medium transition-all duration-200',

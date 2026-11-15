@@ -89,5 +89,19 @@
     "accept": "Acceptera",
     "decline": "Avvisa",
     "settings": "Installningar"
+  },
+  "journey": {
+    "backSessions": "Tillbaka till sessioner",
+    "loading": "VEDA förbereder ditt svar…",
+    "error": "VEDA kunde inte fortsätta. Försök igen.",
+    "retry": "Försök igen",
+    "cancel": "Avbryt",
+    "cancelled": "Övningen avbröts. Din text är kvar.",
+    "resumed": "Återupptagen · {date}",
+    "clear": "Ny övning",
+    "progressPending": "Framstegen synkas när nätet är tillbaka.",
+    "accountLanguages": "Kontots språk används. Ändra dem.",
+    "setAccountLanguages": "Ange dina språk på kontot",
+    "offline": "Anslutningen bröts. Din text är kvar."
   }
 }

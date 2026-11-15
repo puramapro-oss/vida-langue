@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useLocale } from 'next-intl'
+import { isNavActive, withLocale } from '@/lib/journey-continuity'
 import {
   Home, Sparkles, Globe2, Compass, Megaphone, Users,
   Wallet, Trophy, Settings, ChevronLeft, ChevronRight,
@@ -37,6 +39,7 @@ const ADMIN_ITEM = { href: '/dashboard/admin', icon: Shield, label: 'Admin' } as
 
 export default function Sidebar() {
   const pathname = usePathname()
+  const locale = useLocale()
   const { profile, signOut } = useAuth()
   const [collapsed, setCollapsed] = useState(false)
   const isSuperAdmin = profile?.email === SUPER_ADMIN_EMAIL || profile?.role === 'super_admin'
@@ -52,7 +55,7 @@ export default function Sidebar() {
     >
       <div className={cn('flex h-16 items-center border-b border-[var(--border)] px-4', collapsed ? 'justify-center' : 'justify-between')}>
         {!collapsed && (
-          <Link href="/dashboard" className="flex items-center gap-2">
+          <Link href={withLocale(locale, '/dashboard')} className="flex items-center gap-2">
             <Heart className="h-5 w-5 text-emerald-400 drop-shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
             <span className="font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-emerald-400">
               {APP_NAME}
@@ -71,11 +74,11 @@ export default function Sidebar() {
 
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2 scrollbar-thin">
         {navItems.map(({ href, icon: Icon, label }) => {
-          const active = href === '/dashboard' ? pathname === '/dashboard' : (pathname === href || pathname.startsWith(href + '/'))
+          const active = isNavActive(pathname, href)
           return (
             <Link
               key={href}
-              href={href}
+              href={withLocale(locale, href)}
               data-testid={`nav-${href.split('/').pop()}`}
               className={cn(
                 'group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-200',

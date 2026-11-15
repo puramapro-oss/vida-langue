@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -14,6 +14,7 @@ import { Background } from '@/components/Background';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, type PhoneticResult } from '@/lib/api';
+import { readPhoneticDraft, writePhoneticDraft } from '@/lib/journey-memory';
 
 const LANGUAGES = [
   { code: 'en', label: 'Anglais', voice: 'en-US' },
@@ -25,36 +26,61 @@ const LANGUAGES = [
 ];
 
 export default function NatifInstinct() {
-  const [text, setText] = useState('');
-  const [target, setTarget] = useState(LANGUAGES[0]);
-  const [result, setResult] = useState<PhoneticResult | null>(null);
+  const restored = readPhoneticDraft();
+  const [text, setText] = useState(restored?.text ?? '');
+  const [target, setTarget] = useState(
+    LANGUAGES.find((language) => language.code === restored?.target) ?? LANGUAGES[0]
+  );
+  const [result, setResult] = useState<PhoneticResult | null>(restored?.result ?? null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    writePhoneticDraft({ text, target: target.code, result });
+  }, [text, target.code, result]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  function cancel() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setLoading(false);
+    setError(null);
+  }
 
   async function decompose() {
     if (!text.trim()) {
       setError('Tape une phrase à décomposer 🌱');
       return;
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setError(null);
     setLoading(true);
     try {
-      const res = await fetchPhonetic({
-        text: text.trim(),
-        source_language: 'fr',
-        target_language: target.code,
-      });
+      const res = await fetchPhonetic(
+        {
+          phrase: text.trim(),
+          nativeLanguage: 'fr',
+          targetLanguage: target.code,
+        },
+        controller.signal
+      );
       setResult(res);
       await logSession({
-        mode: 'natif-instinct',
-        duration_minutes: 12,
+        mode: 'phonetic',
+        duration_seconds: 60,
         language: target.code,
+        words_learned: 1,
       }).catch(() => {});
     } catch (e: unknown) {
+      if (e instanceof Error && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Erreur inconnue';
       setError(`Impossible de décomposer pour le moment. ${msg}`);
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) setLoading(false);
     }
   }
 
@@ -121,16 +147,26 @@ export default function NatifInstinct() {
           </View>
 
           {error ? (
-            <Text className="mt-3 text-red-400">{error}</Text>
+            <Text className="mt-3 text-red-400" accessibilityLiveRegion="assertive">
+              {error}
+            </Text>
           ) : null}
 
-          <View className="mt-5">
+          <View className="mt-5 gap-2">
             <Button
               testID="natif-decompose"
               title={loading ? 'Décomposition…' : 'Décomposer 🌱'}
               onPress={decompose}
               loading={loading}
             />
+            {loading ? (
+              <Button
+                testID="natif-cancel"
+                title="Annuler"
+                variant="secondary"
+                onPress={cancel}
+              />
+            ) : null}
           </View>
 
           {result?.layers?.length ? (
@@ -142,21 +178,22 @@ export default function NatifInstinct() {
                 <Card key={i}>
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs uppercase tracking-wide text-emerald-300">
-                      Couche {i + 1} · {layer.name}
+                      Couche {i + 1} · {layer.graduation}
                     </Text>
                     <Pressable
-                      onPress={() => speak(layer.text)}
+                      onPress={() => speak(layer.original)}
+                      accessibilityLabel="Écouter"
                       className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1"
                       testID={`natif-speak-${i}`}
                     >
                       <Text className="text-xs text-emerald-200">▶ Écouter</Text>
                     </Pressable>
                   </View>
-                  <Text
-                    className="mt-3 text-base text-emerald-50"
-                    selectable
-                  >
-                    {layer.text}
+                  <Text className="mt-3 text-base text-emerald-50" selectable>
+                    {layer.phonetic_vida}
+                  </Text>
+                  <Text className="mt-2 text-sm text-emerald-100/70">
+                    {layer.micro_translation}
                   </Text>
                 </Card>
               ))}

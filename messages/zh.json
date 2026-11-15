@@ -89,5 +89,19 @@
     "accept": "接受",
     "decline": "拒绝",
     "settings": "设置"
+  },
+  "journey": {
+    "backSessions": "返回会话",
+    "loading": "VEDA 正在准备回答…",
+    "error": "VEDA 无法继续。请重试。",
+    "retry": "重试",
+    "cancel": "取消",
+    "cancelled": "练习已取消。你的文字已保留。",
+    "resumed": "继续 · {date}",
+    "clear": "新练习",
+    "progressPending": "网络恢复后会同步进度。",
+    "accountLanguages": "正在使用账户中的语言。去修改。",
+    "setAccountLanguages": "在账户中设置你的语言",
+    "offline": "连接中断。你的文字已保留。"
   }
 }

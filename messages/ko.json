@@ -89,5 +89,19 @@
     "accept": "수락",
     "decline": "거부",
     "settings": "설정"
+  },
+  "journey": {
+    "backSessions": "세션으로 돌아가기",
+    "loading": "VEDA가 답을 준비하는 중…",
+    "error": "VEDA가 계속하지 못했습니다. 다시 시도하세요.",
+    "retry": "다시 시도",
+    "cancel": "취소",
+    "cancelled": "연습이 취소되었습니다. 텍스트는 유지됩니다.",
+    "resumed": "이어하기 · {date}",
+    "clear": "새 연습",
+    "progressPending": "네트워크가 돌아오면 진행도가 동기화됩니다.",
+    "accountLanguages": "계정의 언어를 사용 중. 변경하기.",
+    "setAccountLanguages": "계정에서 언어 설정",
+    "offline": "연결이 끊겼습니다. 텍스트는 유지됩니다."
   }
 }

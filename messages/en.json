@@ -89,5 +89,19 @@
     "searchAides": "Search my funding",
     "cumul": "Potential total",
     "aidesFound": "programs identified"
+  },
+  "journey": {
+    "backSessions": "Back to sessions",
+    "loading": "VEDA is preparing your answer…",
+    "error": "VEDA could not continue. Try again.",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "cancelled": "Exercise cancelled. Your text is kept.",
+    "resumed": "Resumed · {date}",
+    "clear": "New exercise",
+    "progressPending": "Progress will sync when you are back online.",
+    "accountLanguages": "Using the languages on your account. Change them.",
+    "setAccountLanguages": "Set your languages on your account",
+    "offline": "Connection lost. Your text is kept."
   }
 }

@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useLocale } from 'next-intl'
+import { withLocale } from '@/lib/journey-continuity'
 import { motion } from 'framer-motion'
 import {
   Brain, Mic, Volume2, Moon, Sparkles, Globe, Users, Heart, ArrowRight,
@@ -42,6 +44,7 @@ const COLORS: Record<string, { bg: string; text: string; ring: string }> = {
 }
 
 export default function SessionsHubPage() {
+  const locale = useLocale()
   return (
     <div className="mx-auto max-w-6xl space-y-8" data-testid="sessions-hub">
       <header className="space-y-2">
@@ -98,7 +101,7 @@ export default function SessionsHubPage() {
               data-testid={`mode-${mode.id}`}
             >
               {available && route ? (
-                <Link href={route} className="block h-full">{cardInner}</Link>
+                <Link href={withLocale(locale, route)} className="block h-full">{cardInner}</Link>
               ) : (
                 <div className="block h-full opacity-70">{cardInner}</div>
               )}

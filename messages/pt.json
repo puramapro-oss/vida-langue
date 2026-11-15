@@ -89,5 +89,19 @@
     "accept": "Aceitar",
     "decline": "Recusar",
     "settings": "Configurar"
+  },
+  "journey": {
+    "backSessions": "Voltar às sessões",
+    "loading": "A VEDA prepara a tua resposta…",
+    "error": "A VEDA não conseguiu continuar. Tenta de novo.",
+    "retry": "Tentar de novo",
+    "cancel": "Cancelar",
+    "cancelled": "Exercício cancelado. O teu texto fica guardado.",
+    "resumed": "Retoma · {date}",
+    "clear": "Novo exercício",
+    "progressPending": "O progresso sincroniza quando a rede voltar.",
+    "accountLanguages": "Línguas da tua conta. Alterar.",
+    "setAccountLanguages": "Define as tuas línguas na conta",
+    "offline": "Ligação perdida. O teu texto fica guardado."
   }
 }

@@ -1,13 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
+import { normalizeSessionLog, type SessionMode } from '@/lib/journey-continuity'
+import { getRequestUser } from '@/lib/request-user'
 
 export const runtime = 'nodejs'
 
-const VALID_MODES = ['neuroflow', 'holotalk', 'phonetic', 'sleep', 'hypno', 'reality', 'group', 'spiritual'] as const
-type Mode = typeof VALID_MODES[number]
-
-const XP_PER_MODE: Record<Mode, number> = {
+const XP_PER_MODE: Record<SessionMode, number> = {
   neuroflow: 25,
   holotalk: 15,
   phonetic: 10,
@@ -18,30 +16,22 @@ const XP_PER_MODE: Record<Mode, number> = {
   spiritual: 12,
 }
 
-interface SessionBody {
-  mode?: string
-  language?: string
-  duration_seconds?: number
-  words_learned?: number
-  fluency_score?: number
-  flow_state_percent?: number
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getRequestUser(req)
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
-    const body = (await req.json()) as SessionBody
-    const mode = body.mode as Mode | undefined
-    const language = body.language ?? 'en'
-    const duration = Math.max(0, Math.min(7200, Math.floor(body.duration_seconds ?? 0)))
-    const wordsLearned = Math.max(0, Math.min(500, Math.floor(body.words_learned ?? 0)))
-
-    if (!mode || !VALID_MODES.includes(mode)) {
-      return NextResponse.json({ error: 'Mode invalide' }, { status: 400 })
+    const body = await req.json().catch(() => null) as {
+      fluency_score?: number
+      flow_state_percent?: number
+    } | null
+    const normalized = normalizeSessionLog(body)
+    if ('error' in normalized) {
+      return NextResponse.json({ error: normalized.error }, { status: 400 })
     }
+    const { mode, language } = normalized
+    const duration = normalized.duration_seconds
+    const wordsLearned = normalized.words_learned
 
     const xp = XP_PER_MODE[mode]
     const service = createServiceClient()
@@ -55,8 +45,8 @@ export async function POST(req: NextRequest) {
         duration_seconds: duration,
         xp_earned: xp,
         words_learned: wordsLearned,
-        fluency_score: body.fluency_score ?? null,
-        flow_state_percent: body.flow_state_percent ?? null,
+        fluency_score: body?.fluency_score ?? null,
+        flow_state_percent: body?.flow_state_percent ?? null,
       })
       .select('id, xp_earned')
       .single()

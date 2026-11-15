@@ -89,5 +89,19 @@
     "accept": "قبول",
     "decline": "رفض",
     "settings": "إعدادات"
+  },
+  "journey": {
+    "backSessions": "العودة إلى الجلسات",
+    "loading": "تحضّر VEDA إجابتك…",
+    "error": "تعذّر على VEDA المتابعة. أعد المحاولة.",
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "cancelled": "أُلغي التمرين. نصك محفوظ.",
+    "resumed": "استئناف · {date}",
+    "clear": "تمرين جديد",
+    "progressPending": "ستتم مزامنة التقدّم عند عودة الشبكة.",
+    "accountLanguages": "لغات حسابك مستخدمة. تعديلها.",
+    "setAccountLanguages": "حدّد لغاتك في حسابك",
+    "offline": "انقطع الاتصال. نصك محفوظ."
   }
 }

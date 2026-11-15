@@ -89,5 +89,19 @@
     "accept": "同意",
     "decline": "拒否",
     "settings": "設定"
+  },
+  "journey": {
+    "backSessions": "セッションに戻る",
+    "loading": "VEDAが答えを準備しています…",
+    "error": "VEDAは続行できませんでした。もう一度試してください。",
+    "retry": "再試行",
+    "cancel": "キャンセル",
+    "cancelled": "練習を取り消しました。文章は残っています。",
+    "resumed": "再開 · {date}",
+    "clear": "新しい練習",
+    "progressPending": "通信が戻ると進捗を同期します。",
+    "accountLanguages": "アカウントの言語を使用中。変更する。",
+    "setAccountLanguages": "アカウントで言語を設定",
+    "offline": "接続が切れました。文章は残っています。"
   }
 }

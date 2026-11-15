@@ -16,6 +16,7 @@ import { Background } from '@/components/Background';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
 import { supabase } from '@/lib/supabase';
+import { readHoloThread, writeHoloThread } from '@/lib/journey-memory';
 
 type Persona = {
   id: string;
@@ -81,43 +82,34 @@ type Message = { role: 'user' | 'assistant'; content: string };
 
 export default function Holotalk() {
   const [persona, setPersona] = useState<Persona>(PERSONAS[0]);
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>(() => readHoloThread(PERSONAS[0].id) ?? []);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    setMessages([
-      {
-        role: 'assistant',
-        content:
-          persona.language === 'fr'
-            ? `Salut, je suis ${persona.name} ✨`
-            : persona.language === 'en'
-              ? `Hi! I'm ${persona.name}. What do you want to talk about today?`
-              : persona.language === 'es'
-                ? `¡Hola! Soy ${persona.name}. ¿De qué hablamos hoy?`
-                : persona.language === 'it'
-                  ? `Ciao! Sono ${persona.name}. Di che cosa parliamo oggi?`
-                  : persona.language === 'de'
-                    ? `Hallo! Ich bin ${persona.name}. Worüber wollen wir reden?`
-                    : persona.language === 'pt'
-                      ? `Oi! Eu sou ${persona.name}. Sobre o que falamos hoje?`
-                      : `こんにちは！${persona.name}です。今日は何の話をしましょうか？`,
-      },
-    ]);
-  }, [persona.id, persona.name, persona.language]);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  function remember(next: Message[], personaId = persona.id) {
+    writeHoloThread(personaId, next);
+    setMessages(next);
+  }
 
   async function send() {
     const trimmed = input.trim();
     if (!trimmed || busy) return;
     setInput('');
+    setError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 
     const userMsg: Message = { role: 'user', content: trimmed };
-    const optimistic = [...messages, userMsg];
-    setMessages(optimistic);
+    const optimistic = [...messages.filter((message) => message.content.trim()), userMsg];
+    remember(optimistic);
     setBusy(true);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -129,8 +121,11 @@ export default function Holotalk() {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        signal: controller.signal,
         body: JSON.stringify({
           persona: persona.id,
+          targetLanguage: persona.language,
+          nativeLanguage: 'fr',
           language: persona.language,
           messages: optimistic,
         }),
@@ -142,23 +137,26 @@ export default function Holotalk() {
 
       const text = await res.text();
       const reply = text.trim().length > 0 ? text : '…';
-      setMessages([...optimistic, { role: 'assistant', content: reply }]);
+      remember([...optimistic, { role: 'assistant', content: reply }]);
 
       Speech.stop();
       Speech.speak(reply, { language: persona.voice, rate: 0.92 });
     } catch (e: unknown) {
+      if (e instanceof Error && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Erreur';
-      setMessages([
-        ...optimistic,
-        {
-          role: 'assistant',
-          content: `Impossible de répondre pour le moment 🌿 (${msg})`,
-        },
-      ]);
+      remember(optimistic);
+      setError(`Impossible de répondre pour le moment 🌿 (${msg})`);
     } finally {
-      setBusy(false);
+      if (abortRef.current === controller) setBusy(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     }
+  }
+
+  function cancel() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    Speech.stop();
+    setBusy(false);
   }
 
   return (
@@ -189,7 +187,11 @@ export default function Holotalk() {
                   <Pressable
                     key={p.id}
                     onPress={() => {
+                      if (busy) cancel();
+                      writeHoloThread(persona.id, messages);
                       setPersona(p);
+                      setMessages(readHoloThread(p.id) ?? []);
+                      setError(null);
                       Speech.stop();
                       Haptics.selectionAsync().catch(() => {});
                     }}
@@ -245,13 +247,19 @@ export default function Holotalk() {
                 testID="holotalk-input"
                 onSubmitEditing={send}
               />
+              {error ? (
+                <Text className="px-2 pb-2 text-xs text-red-300" accessibilityLiveRegion="assertive">
+                  {error}
+                </Text>
+              ) : null}
               <Pressable
-                onPress={send}
-                disabled={busy || !input.trim()}
+                onPress={busy ? cancel : send}
+                disabled={!busy && !input.trim()}
+                accessibilityLabel={busy ? 'Annuler' : 'Envoyer'}
                 testID="holotalk-send"
                 className={`h-11 w-11 items-center justify-center rounded-full ${busy || !input.trim() ? 'bg-emerald-500/30' : 'bg-emerald-500'}`}
               >
-                <Text className="text-lg text-[#0A0A0F]">↑</Text>
+                <Text className="text-lg text-[#0A0A0F]">{busy ? '×' : '↑'}</Text>
               </Pressable>
             </Card>
           </View>

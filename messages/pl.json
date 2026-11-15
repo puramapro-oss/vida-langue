@@ -89,5 +89,19 @@
     "accept": "Akceptuj",
     "decline": "Odrzuc",
     "settings": "Ustawienia"
+  },
+  "journey": {
+    "backSessions": "Wróć do sesji",
+    "loading": "VEDA przygotowuje odpowiedź…",
+    "error": "VEDA nie mógł kontynuować. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "cancel": "Anuluj",
+    "cancelled": "Ćwiczenie anulowane. Tekst został zachowany.",
+    "resumed": "Wznowiono · {date}",
+    "clear": "Nowe ćwiczenie",
+    "progressPending": "Postęp zsynchronizuje się, gdy wróci sieć.",
+    "accountLanguages": "Używane są języki konta. Zmień je.",
+    "setAccountLanguages": "Ustaw języki na koncie",
+    "offline": "Połączenie utracone. Tekst został zachowany."
   }
 }

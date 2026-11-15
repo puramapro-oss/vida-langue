@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
 import { streamClaude } from '@/lib/claude'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
+import { normalizeHolotalkLanguages, normalizeHolotalkPersona } from '@/lib/journey-continuity'
+import { getRequestUser } from '@/lib/request-user'
 import type { Plan } from '@/types'
 
 export const runtime = 'nodejs'
@@ -17,6 +18,7 @@ const BodySchema = z.object({
   persona: z.string().max(40).optional(),
   targetLanguage: z.string().max(10).optional(),
   nativeLanguage: z.string().max(10).optional(),
+  language: z.string().max(10).optional(),
 })
 
 const PERSONAS: Record<string, { name: string; instruction: string }> = {
@@ -74,8 +76,7 @@ IMPORTANT : tu ne décris PAS tes actions entre astérisques. Tu PARLES, c'est t
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getRequestUser(req)
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     const json = await req.json().catch(() => ({}))
@@ -84,10 +85,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' }, { status: 400 })
     }
 
-    const messages = parsed.data.messages
-    const persona = parsed.data.persona ?? 'friend'
-    const target = parsed.data.targetLanguage ?? 'en'
-    const native = parsed.data.nativeLanguage ?? 'fr'
+    const messages = parsed.data.messages.filter((message) => message.content.trim().length > 0)
+    if (messages.length === 0) {
+      return NextResponse.json({ error: 'Message requis' }, { status: 400 })
+    }
+    const persona = normalizeHolotalkPersona(parsed.data.persona)
+    const languages = normalizeHolotalkLanguages(parsed.data)
+    const target = languages.targetLanguage
+    const native = languages.nativeLanguage
 
     const service = createServiceClient()
     const { data: profile } = await service
