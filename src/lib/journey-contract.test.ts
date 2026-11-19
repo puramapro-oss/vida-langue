@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
   isProviderFailure,
+  shouldRecordProgress,
   joinStoredDraft,
   journeyStorageKey,
   readChunked,
@@ -28,6 +29,15 @@ describe('confirmed session write', () => {
     expect(isProviderFailure('\n\n[VEDA a perdu le souffle]')).toBe(true)
     expect(isProviderFailure('Bonjour')).toBe(false)
     expect(isProviderFailure('')).toBe(false)
+  })
+
+  it('records one current attempt and skips cancel, empty text, and provider failure', () => {
+    expect(shouldRecordProgress(true)).toBe(true)
+    expect(shouldRecordProgress(false)).toBe(false)
+    expect(shouldRecordProgress(true, 'Bonjour')).toBe(true)
+    expect(shouldRecordProgress(true, '  ')).toBe(false)
+    expect(shouldRecordProgress(true, '\n\n[VEDA a perdu le souffle]')).toBe(false)
+    expect(shouldRecordProgress(false, 'Bonjour')).toBe(false)
   })
 })
 

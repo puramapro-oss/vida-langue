@@ -17,7 +17,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
 import { logSession, progressLabel } from '@/lib/api';
-import { isProviderFailure } from '@/lib/journey-contract';
+import { shouldRecordProgress } from '@/lib/journey-contract';
 import { loadHoloDraft, saveHoloDraft, type HoloMessage } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 import { supabase } from '@/lib/supabase';
@@ -177,9 +177,11 @@ export default function Holotalk() {
       }
 
       const text = await res.text();
-      if (!text.trim() || isProviderFailure(text)) {
-        remember(optimistic);
-        setError('Impossible de répondre pour le moment 🌿');
+      if (!shouldRecordProgress(abortRef.current === controller, text)) {
+        if (abortRef.current === controller) {
+          remember(optimistic);
+          setError('Impossible de répondre pour le moment 🌿');
+        }
         return;
       }
       remember([...optimistic, { role: 'assistant', content: text }]);
@@ -191,9 +193,13 @@ export default function Holotalk() {
           mode: 'holotalk',
           language: persona.language,
           duration_seconds: 30,
+          signal: controller.signal,
         });
+        if (!shouldRecordProgress(abortRef.current === controller, text)) return;
         setProgressNote(progressLabel(saved));
-      } catch {
+      } catch (saveError: unknown) {
+        if (saveError instanceof Error && saveError.name === 'AbortError') return;
+        if (abortRef.current !== controller) return;
         setProgressNote(progressLabel(null));
       }
     } catch (e: unknown) {

@@ -89,6 +89,7 @@ export async function logSession(input: {
   duration_seconds?: number;
   duration_minutes?: number;
   words_learned?: number;
+  signal?: AbortSignal;
 }): Promise<{ sessionId: string; xp: number }> {
   const mode = input.mode === 'natif-instinct' ? 'phonetic' : input.mode;
   const payload = await apiPost<unknown>('/sessions', {
@@ -98,7 +99,7 @@ export async function logSession(input: {
       input.duration_seconds ??
       Math.round((input.duration_minutes ?? 0) * 60),
     words_learned: input.words_learned ?? 0,
-  });
+  }, input.signal);
   const saved = confirmedSession(payload);
   if (!saved) throw new Error('progression non confirmée');
   return saved;

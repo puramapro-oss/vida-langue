@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
-import { speakWithElevenLabs } from '@/lib/elevenlabs-client'
+import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
 import {
   accountLanguages,
   confirmedSession,
@@ -16,6 +16,7 @@ import {
   pickJourneyLanguages,
   readDraft,
   serializeDraft,
+  shouldRecordProgress,
   withLocale,
   writeDraft,
   type PhoneticDraftData,
@@ -132,33 +133,38 @@ export function usePhoneticJourney() {
         body: JSON.stringify({ phrase: text, targetLanguage: target, nativeLanguage: native }),
       })
       const data = await res.json() as PhoneticResponse & { error?: string }
+      if (!shouldRecordProgress(requestRef.current === requestId)) return
       if (!res.ok) {
         setError(data.error ?? t('error'))
         return
       }
       setResult(data)
-      void recordProgress()
+      void recordProgress(requestId, controller)
     } catch (err) {
-      if (isAbortError(err)) return
+      if (isAbortError(err) || requestRef.current !== requestId) return
       setError(t('offline'))
     } finally {
       if (requestRef.current === requestId) setLoading(false)
     }
   }
 
-  async function recordProgress() {
+  async function recordProgress(requestId: number, controller: AbortController) {
     try {
+      if (!shouldRecordProgress(requestRef.current === requestId)) return
       const logged = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ mode: 'phonetic', language: target, duration_seconds: 60, words_learned: 1 }),
       })
+      if (!shouldRecordProgress(requestRef.current === requestId)) return
       const payload = await logged.json().catch(() => null)
       const saved = logged.ok ? confirmedSession(payload) : null
       setProgressNote(saved
         ? t('progressSaved', { xp: formatJourneyCount(locale, saved.xp) })
         : t('progressPending'))
-    } catch {
+    } catch (err) {
+      if (isAbortError(err) || requestRef.current !== requestId) return
       setProgressNote(t('progressPending'))
     }
   }
@@ -167,6 +173,7 @@ export function usePhoneticJourney() {
     if (!loading) return
     abortRef.current?.abort()
     requestRef.current += 1
+    stopSpeaking()
     setLoading(false)
     setError(null)
     setCancelledLabel(t('cancelled'))
@@ -175,6 +182,7 @@ export function usePhoneticJourney() {
   function clear() {
     abortRef.current?.abort()
     requestRef.current += 1
+    stopSpeaking()
     setLoading(false)
     setPhrase('')
     setResult(null)

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
-import { speakWithElevenLabs } from '@/lib/elevenlabs-client'
+import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
 import {
   accountLanguages,
   confirmedSession,
@@ -13,10 +13,10 @@ import {
   formatJourneyStamp,
   isAbortError,
   isHoloDraftData,
-  isProviderFailure,
   pickJourneyLanguages,
   readDraft,
   serializeDraft,
+  shouldRecordProgress,
   withLocale,
   writeDraft,
   type HoloDraftData,
@@ -92,19 +92,23 @@ export function useHoloJourney() {
     setThreads((prev) => ({ ...prev, [personaId]: next }))
   }
 
-  async function recordProgress(language: string) {
+  async function recordProgress(language: string, controller: AbortController) {
     try {
+      if (!shouldRecordProgress(abortRef.current === controller)) return
       const logged = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({ mode: 'holotalk', language, duration_seconds: 30 }),
       })
+      if (!shouldRecordProgress(abortRef.current === controller)) return
       const payload = await logged.json().catch(() => null)
       const saved = logged.ok ? confirmedSession(payload) : null
       setProgressNote(saved
         ? t('progressSaved', { xp: formatJourneyCount(locale, saved.xp) })
         : t('progressPending'))
-    } catch {
+    } catch (err) {
+      if (isAbortError(err) || abortRef.current !== controller) return
       setProgressNote(t('progressPending'))
     }
   }
@@ -151,13 +155,15 @@ export function useHoloJourney() {
         acc += decoder.decode(value, { stream: true })
         updateThread(personaId, [...sent, { role: 'assistant', content: acc }])
       }
-      if (!acc.trim() || isProviderFailure(acc)) {
-        updateThread(personaId, sent)
-        setError(t('error'))
+      if (!shouldRecordProgress(abortRef.current === controller, acc)) {
+        if (abortRef.current === controller) {
+          updateThread(personaId, sent)
+          setError(t('error'))
+        }
         return
       }
       void speakWithElevenLabs(acc, target)
-      void recordProgress(target)
+      void recordProgress(target, controller)
     } catch (err) {
       if (isAbortError(err)) return
       updateThread(personaId, sent)
@@ -171,6 +177,7 @@ export function useHoloJourney() {
     if (!streaming) return
     abortRef.current?.abort()
     abortRef.current = null
+    stopSpeaking()
     setStreaming(false)
     setThreads((prev) => {
       const list = prev[persona] ?? []
@@ -186,6 +193,7 @@ export function useHoloJourney() {
   function clear() {
     abortRef.current?.abort()
     abortRef.current = null
+    stopSpeaking()
     setStreaming(false)
     setThreads((prev) => ({ ...prev, [persona]: [] }))
     setInput('')

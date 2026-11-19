@@ -27,6 +27,17 @@ export function isProviderFailure(text: string | null | undefined): boolean {
   return typeof text === 'string' && text.includes(PROVIDER_FAILURE_MARK)
 }
 
+/**
+ * One exercise writes one session. A cancelled attempt, an empty reply,
+ * or a provider failure mark does not.
+ * Omit `text` when the exercise result is not a transcript.
+ */
+export function shouldRecordProgress(attemptCurrent: boolean, text?: string | null): boolean {
+  if (!attemptCurrent) return false
+  if (typeof text !== 'string') return true
+  return text.trim().length > 0 && !isProviderFailure(text)
+}
+
 export function secureStoreKey(logical: string): string {
   const cleaned = logical.replace(/[^A-Za-z0-9._-]/g, '_')
   return cleaned.slice(0, 120) || 'veda-journey'

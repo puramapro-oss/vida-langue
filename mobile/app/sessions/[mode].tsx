@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -41,6 +41,7 @@ export default function GuidedSessionScreen() {
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [progressNote, setProgressNote] = useState<string | null>(null);
+  const progressPosted = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -61,6 +62,8 @@ export default function GuidedSessionScreen() {
           Haptics.NotificationFeedbackType.Success
         ).catch(() => {});
       } else {
+        if (progressPosted.current) return;
+        progressPosted.current = true;
         setRunning(false);
         Speech.stop();
         void logSession({
@@ -84,6 +87,8 @@ export default function GuidedSessionScreen() {
 
   async function load() {
     if (!mode || !config) return;
+    progressPosted.current = false;
+    setProgressNote(null);
     setError(null);
     setLoading(true);
     try {

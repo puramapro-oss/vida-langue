@@ -90,3 +90,37 @@ Le raccord tient dans `GuidedSession.tsx` : garder l'annulation TTS de `1477cb0`
 | Build et `tsc` à cause de `GuidedSession` | BLOQUÉ |
 | Build Turbopack à cause de `next.config.ts` préexistant | BLOQUÉ |
 | Mobile `tsc`, Expo, fournisseurs externes, GitNexus, CI, push | NON TESTÉ |
+
+## Validation 2026-11-19 — annulation et contrôles
+
+Parent : `2e857872dd8fa77da0ba9aede93ac14b9afa9ac6`. Aucun correctif de `2aace23` réécrit. `GuidedSession.tsx`, `SessionControls.tsx`, `elevenlabs-client.ts` et `qa/x04-tts-cancel` non édités. Les fichiers sales préexistants restent hors commit.
+
+Défaut reproductible corrigé dans les fichiers du lot : une tentative annulée pouvait encore appeler `POST /api/sessions`, et la fin du guidé mobile pouvait poster deux fois si l'effet se relançait. `shouldRecordProgress` refuse l'essai annulé, le texte vide et la marque fournisseur. L'annulation web appelle `stopSpeaking()` (API X04, fichier non modifié) et interrompt le POST de progression encore en vol. Le guidé mobile mémorise un seul POST par préparation.
+
+### Preuves
+
+- PASS — `npx vitest run` : 4 fichiers, 22 tests, exit 0 (23:52). Le test ajouté couvre annulation, texte vide et marque fournisseur.
+- PASS — `npx eslint` sur les fichiers web touchés : exit 0.
+- PASS — `cmp` des deux `journey-contract.ts`.
+- PASS — `cd mobile && npx tsc --noEmit` : exit 0, sortie vide, après installation locale `mobile/node_modules` (`npm ci --ignore-scripts`, 875 paquets, lock mobile non modifié).
+- PASS — navigateur Chrome headless, `next dev --webpack` port 3015 : `/` → `/fr`, « apprenants », 0 `pageerror`, pas de débordement en 1280×800 ni 390×844. Natif Instinct → `/fr/login?next=%2Ffr%2Fdashboard%2Fsessions%2Fnatif-instinct`. HoloTalk `de` → `/fr/login?next=%2Fde%2Fdashboard%2Fsessions%2Fholotalk`.
+- PASS — quatre POST sans session : 401 `{"error":"Non authentifié"}`.
+- PARTIEL — clic authentifié sur annuler, graver, parler, lire « +N XP ». Pas de session de compte. Le bouton Annuler n'est pas rendu sans login.
+- BLOQUÉ — `npx tsc --noEmit` : exit 2, exactement 6 erreurs, toutes `GuidedSession` (`ttsRate` sur hypno, neuroflow, sleep, spiritual ; `finish` ligne 81). Réservation X04 toujours en revue. Raccord inchangé.
+- BLOQUÉ — `npx next build --webpack` : compilation réussie en 4,7 s, puis échec TypeScript sur `ttsRate`.
+- BLOQUÉ — `npx next build` Turbopack : non relancé. Cause déjà observée et toujours présente : `next.config.ts` sale, `turbopack.root` hors du lien `node_modules` → `/Users/matissdornier/purama/vida-langue/node_modules`.
+- NON TESTÉ — simulateur Expo, ElevenLabs, Claude, écriture Supabase réelle, CI, push.
+- NON TESTÉ — GitNexus. `run.cjs status` : « Repository not indexed ». Pas de `gitnexus analyze` (disque 95 %, 48 Gi libres).
+- PASS — `bash scripts/policy-check.sh` depuis `/Users/matissdornier/purama` : POLICY_OK. Depuis ce worktree : POLICY_FAIL, canon absent. Canon non copié ici.
+
+Incident réparé, hors commit : un `npm ci` lancé par erreur à la racine du worktree a été tué et avait commencé à vider le `node_modules` partagé. Restauration par `npm ci` dans `/Users/matissdornier/purama/vida-langue` (777 paquets, `react` de nouveau présent). `git diff --stat` du lock reste le sale préexistant (1781 lignes). Aucun de ces fichiers n'est dans le commit.
+
+| Sujet | Classe |
+| --- | --- |
+| Annulation / une seule progression (contrat + tests) | PASS |
+| `tsc` mobile | PASS |
+| Navigation publique et barrière login avec locale dans `next` | PASS |
+| Parcours authentifié cliqué | PARTIEL |
+| `tsc` web et build webpack | BLOQUÉ sur `GuidedSession` / X04 |
+| Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
+| Expo, fournisseurs, GitNexus, CI | NON TESTÉ |

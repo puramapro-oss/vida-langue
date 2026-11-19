@@ -1,7 +1,7 @@
 import { defaultLocale, locales, type Locale } from '@/i18n/config'
 import { journeyStorageKey } from '@/lib/journey-contract'
 
-export { confirmedSession, isProviderFailure, PROVIDER_FAILURE_MARK } from '@/lib/journey-contract'
+export { confirmedSession, isProviderFailure, PROVIDER_FAILURE_MARK, shouldRecordProgress } from '@/lib/journey-contract'
 
 /** Scripts whose learning text must stay right-to-left inside a left-to-right UI. */
 export const RTL_LANGUAGE_CODES = ['ar', 'he', 'fa', 'ur'] as const

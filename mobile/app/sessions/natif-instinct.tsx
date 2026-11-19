@@ -15,6 +15,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
+import { shouldRecordProgress } from '@/lib/journey-contract';
 import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 
@@ -70,6 +71,7 @@ export default function NatifInstinct() {
   function cancel() {
     abortRef.current?.abort();
     abortRef.current = null;
+    Speech.stop();
     setLoading(false);
     setError(null);
   }
@@ -94,6 +96,7 @@ export default function NatifInstinct() {
         },
         controller.signal
       );
+      if (!shouldRecordProgress(abortRef.current === controller)) return;
       setResult(res);
       try {
         const saved = await logSession({
@@ -101,9 +104,13 @@ export default function NatifInstinct() {
           duration_seconds: 60,
           language: target.code,
           words_learned: 1,
+          signal: controller.signal,
         });
+        if (!shouldRecordProgress(abortRef.current === controller)) return;
         setProgressNote(progressLabel(saved));
-      } catch {
+      } catch (saveError: unknown) {
+        if (saveError instanceof Error && saveError.name === 'AbortError') return;
+        if (abortRef.current !== controller) return;
         setProgressNote(progressLabel(null));
       }
     } catch (e: unknown) {
