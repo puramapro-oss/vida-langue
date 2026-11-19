@@ -35,7 +35,7 @@ Correctifs Codex non recopiés: contrats TypeScript `codex/next5d-2-vida-langue`
 
 Parent inchangé au début du travail : `89ee6c447695769cacd9399ce85d6a2d4ece8a21`. Branche `nova01/vida-langue-journeys`. Claim `.coord/NOVA-R19-2154-01-VIDA-LANGUE-JOURNEYS.claim`. Les commits `38ca96a` et `89ee6c4` (Natif Instinct, HoloTalk, alias de langues, langue maternelle) ne sont pas réécrits.
 
-Code validé localement, non intégré : pas de push, pas de merge vers `main`, pas de mise à jour de `nova01/vida-langue-journeys-pr`. Le SHA du commit de cette reprise est celui indiqué dans le message de livraison, parent `89ee6c4`.
+Code validé localement, non intégré : pas de push, pas de merge vers `main`, pas de mise à jour de `nova01/vida-langue-journeys-pr`. Commit de la reprise : `2aace238294b8008eae39bca2dafc14dbbe5f586`, parent `89ee6c4`.
 
 Fichiers laissés hors commit, déjà sales avant cette reprise : `package.json`, `package-lock.json`, `next.config.ts`, `task_plan.md`, `STRIPE_CONNECT_KARMA_V4.md`, `migrations/2026-09-04-antifraud-identity.sql`, `.worktrees/`, `qa/nova01-journeys/nova01-journeys.bundle`.
 
