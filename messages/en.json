@@ -99,6 +99,7 @@
     "cancelled": "Exercise cancelled. Your text is kept.",
     "resumed": "Resumed · {date}",
     "clear": "New exercise",
+    "progressSaved": "Progress saved · +{xp} XP",
     "progressPending": "Progress will sync when you are back online.",
     "accountLanguages": "Using the languages on your account. Change them.",
     "setAccountLanguages": "Set your languages on your account",

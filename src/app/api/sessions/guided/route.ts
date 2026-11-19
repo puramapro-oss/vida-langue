@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
 import { askClaude } from '@/lib/claude'
+import { getRequestUser } from '@/lib/request-user'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import type { Plan } from '@/types'
 
@@ -95,8 +95,7 @@ function buildSystemForMode(
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getRequestUser(req)
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     const body = (await req.json()) as Body
@@ -138,8 +137,10 @@ export async function POST(req: NextRequest) {
     )
 
     return NextResponse.json({ text, mode, step })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erreur inconnue'
-    return NextResponse.json({ error: 'VEDA n\'a pas pu générer la phase. Réessaie dans un instant. (' + message + ')' }, { status: 500 })
+  } catch {
+    return NextResponse.json(
+      { error: 'VEDA n\'a pas pu générer la phase. Réessaie dans un instant.' },
+      { status: 502 },
+    )
   }
 }

@@ -154,11 +154,10 @@ Renvoie UNIQUEMENT le JSON, rien d'autre.`
       .then(() => undefined)
 
     return NextResponse.json(parsed)
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erreur inconnue'
+  } catch {
     return NextResponse.json(
-      { error: `VEDA a perdu le souffle : ${message}. Respire et retente.` },
-      { status: 500 },
+      { error: 'VEDA n\'a pas pu graver cette phrase, retente avec une formulation plus simple.' },
+      { status: 502 },
     )
   }
 }

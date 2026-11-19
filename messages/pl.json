@@ -99,6 +99,7 @@
     "cancelled": "Ćwiczenie anulowane. Tekst został zachowany.",
     "resumed": "Wznowiono · {date}",
     "clear": "Nowe ćwiczenie",
+    "progressSaved": "Postęp zapisany · +{xp} XP",
     "progressPending": "Postęp zsynchronizuje się, gdy wróci sieć.",
     "accountLanguages": "Używane są języki konta. Zmień je.",
     "setAccountLanguages": "Ustaw języki na koncie",

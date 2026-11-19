@@ -99,6 +99,7 @@
     "cancelled": "أُلغي التمرين. نصك محفوظ.",
     "resumed": "استئناف · {date}",
     "clear": "تمرين جديد",
+    "progressSaved": "تم حفظ التقدّم · +{xp} XP",
     "progressPending": "ستتم مزامنة التقدّم عند عودة الشبكة.",
     "accountLanguages": "لغات حسابك مستخدمة. تعديلها.",
     "setAccountLanguages": "حدّد لغاتك في حسابك",

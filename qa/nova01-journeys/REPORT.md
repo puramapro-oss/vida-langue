@@ -30,3 +30,63 @@ Correctifs Codex non recopiés: contrats TypeScript `codex/next5d-2-vida-langue`
 - GitNexus `impact` / `detect_changes` : NON EXÉCUTÉS. MCP gitnexus injoignable. CLI `node /Users/matissdornier/purama/.gitnexus/run.cjs` : `npm error code EPERM` sur le cache root-owned. Index `purama-master`, pas ce worktree.
 - Mobile : pas de `node_modules` local, `tsc` mobile non exécuté.
 - Navigateur : non exécuté (pas d'outil navigateur, build web bloqué par les erreurs TS préexistantes).
+
+## Reprise 2026-11-19 — NOVA-R19-2154-01
+
+Parent inchangé au début du travail : `89ee6c447695769cacd9399ce85d6a2d4ece8a21`. Branche `nova01/vida-langue-journeys`. Claim `.coord/NOVA-R19-2154-01-VIDA-LANGUE-JOURNEYS.claim`. Les commits `38ca96a` et `89ee6c4` (Natif Instinct, HoloTalk, alias de langues, langue maternelle) ne sont pas réécrits.
+
+Code validé localement, non intégré : pas de push, pas de merge vers `main`, pas de mise à jour de `nova01/vida-langue-journeys-pr`. Le SHA du commit de cette reprise est celui indiqué dans le message de livraison, parent `89ee6c4`.
+
+Fichiers laissés hors commit, déjà sales avant cette reprise : `package.json`, `package-lock.json`, `next.config.ts`, `task_plan.md`, `STRIPE_CONNECT_KARMA_V4.md`, `migrations/2026-09-04-antifraud-identity.sql`, `.worktrees/`, `qa/nova01-journeys/nova01-journeys.bundle`.
+
+### Écarts fermés dans ce commit
+
+- Liens du tableau de bord Natif Instinct, HoloTalk et mission du jour passent par `withLocale`.
+- `POST /api/sessions/guided` authentifie le Bearer via `getRequestUser`. Le mobile envoie la langue cible du compte et `language_native`, et lit `{ text, mode, step }` (neuroflow : pas 0, 1, 2).
+- Échec fournisseur HoloTalk : marque stable `[VEDA a perdu le souffle`. Le web et le mobile ne la lisent pas à voix haute et ne postent pas de session. Les catch de `/api/phonetic`, `/api/holotalk`, `/api/sessions/guided` et `/api/sessions` ne renvoient plus `err.message`.
+- Reprise mobile : brouillon chunké SecureStore (natif) ou `sessionStorage` (Expo web), clé `veda-journey:v1`, hydraté après l'auth. Le brouillon n'est pas un score.
+- Progression affichée seulement si le corps confirmé contient `ok`, `session_id` et `xp_earned` numérique (0 inclus). Sinon le texte d'attente. L'XP renvoyé est celui de la ligne `sessions`. Un échec du compteur profil ne transforme pas cette ligne en 500.
+- Contrat partagé : `src/lib/journey-contract.ts` et `mobile/src/lib/journey-contract.ts` identiques (`cmp`).
+- Correctifs Codex hors X04 : `HeroSection` (`value`), `ProfileTab` (email nullable), `DossierStep` (`organisme`), `formatDate` / `formatPrice` / `formatNumber` fermés.
+
+### Raccord — ne pas prendre ces fichiers
+
+`X04-VIDALANGUE-TTS-CANCEL-20261029` garde `src/lib/elevenlabs-client.ts`, `src/components/sessions/GuidedSession.tsx`, `src/components/sessions/SessionControls.tsx`, `qa/x04-tts-cancel/**`. Non édités.
+
+`npx tsc --noEmit --pretty false --incremental false` : 6 erreurs, toutes sur `GuidedSession`.
+
+- `hypno`, `neuroflow`, `sleep`, `spiritual` : `ttsRate` absent de `Props`. `be27d11` sur `codex/next5d-2-vida-langue` déclare `ttsRate?: number` à la ligne 27 de `GuidedSession.tsx`.
+- `GuidedSession.tsx:81` : `finish` lu avant sa déclaration (`const finish` ligne 149). `1477cb0` sur `codex/x04-vida-langue-tts-cancel-20261029` place `const finish = useCallback` à la ligne 68.
+- Le lien retour reste `href="/dashboard/sessions"` sans locale.
+- Le toast `if (data.xp_earned)` ne teste pas `res.ok` et traite 0 comme un échec.
+
+Le raccord tient dans `GuidedSession.tsx` : garder l'annulation TTS de `1477cb0`, ajouter `ttsRate?` de `be27d11`, préfixer le lien retour, n'afficher l'XP qu'après `res.ok` et un `xp_earned` numérique. Ne pas importer le diff `retention` ni `task_plan.md` de next5d.
+
+### Preuves du 2026-11-19
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 21 tests, exit 0 (23:07, locale). Avertissement Vite configLoader et DEP0205, sans échec.
+- PASS — `npx eslint` sur les 15 fichiers web du lot : exit 0.
+- PASS — `cmp` des deux `journey-contract.ts`.
+- PARTIEL — navigateur local. `next dev --webpack --port 3015` avec l'env du dépôt canonique (aucune valeur recopiée ici). Playwright via Chrome du système :
+  - `GET /fr` → 200, texte « apprenants », 0 `pageerror`, pas de débordement horizontal en 1280×800 ni 390×844.
+  - `GET /` → 307 `/fr`. `GET /dashboard` → 307 `/fr/dashboard`.
+  - `GET /fr/dashboard/sessions/natif-instinct` → `/fr/login?next=%2Ffr%2Fdashboard%2Fsessions%2Fnatif-instinct`, formulaire de connexion visible.
+  - `GET /ar/dashboard/sessions/holotalk` → `/fr/login?next=%2Far%2Fdashboard%2Fsessions%2Fholotalk`. La locale d'origine reste dans `next`. La page de login elle-même est `/fr` (middleware non modifié).
+  - `POST` sans session sur `/api/sessions`, `/api/phonetic`, `/api/holotalk`, `/api/sessions/guided` → 401 `{"error":"Non authentifié"}`.
+  - Parcours authentifié (décomposition, flux HoloTalk, XP à l'écran) : NON TESTÉ. Pas de session de compte.
+- BLOQUÉ — `npx tsc --noEmit` : exit 2, 6 erreurs listées au raccord. Les 4 erreurs settings / financer / HeroSection / format ne sont plus dans la sortie.
+- BLOQUÉ — `npx next build --webpack` : compilation webpack réussie en 10,7 s, puis échec TypeScript sur `ttsRate` (première des 6).
+- BLOQUÉ — `npx next build` (Turbopack) : panique `Symlink [project]/nova01-vida-langue-20261115/node_modules is invalid, it points out of the filesystem root`. Cause : `next.config.ts` sale, non commité, pose `turbopack.root` sur le parent de ce worktree, et `node_modules` est un lien vers `/Users/matissdornier/purama/vida-langue/node_modules`. Fichier non modifié.
+- NON TESTÉ — `tsc` mobile. Pas de `mobile/node_modules`. Pas de `npm ci` (lock racine sale, non touché).
+- NON TESTÉ — simulateur Expo, ElevenLabs, Claude, écriture Supabase réelle.
+- UNKNOWN — GitNexus. MCP injoignable dans cette session. Pas de `gitnexus analyze --force`. L'impact n'est pas un PASS.
+
+### Reste
+
+| Sujet | Classe |
+| --- | --- |
+| Contrats, tests unitaires, eslint du lot, routes 401, landing locale | PASS |
+| Navigation dashboard authentifiée, exercice cliqué, XP lu à l'écran | PARTIEL |
+| Build et `tsc` à cause de `GuidedSession` | BLOQUÉ |
+| Build Turbopack à cause de `next.config.ts` préexistant | BLOQUÉ |
+| Mobile `tsc`, Expo, fournisseurs externes, GitNexus, CI, push | NON TESTÉ |

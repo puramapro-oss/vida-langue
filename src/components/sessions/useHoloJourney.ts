@@ -7,10 +7,13 @@ import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs } from '@/lib/elevenlabs-client'
 import {
   accountLanguages,
+  confirmedSession,
   draftKey,
+  formatJourneyCount,
   formatJourneyStamp,
   isAbortError,
   isHoloDraftData,
+  isProviderFailure,
   pickJourneyLanguages,
   readDraft,
   serializeDraft,
@@ -89,6 +92,23 @@ export function useHoloJourney() {
     setThreads((prev) => ({ ...prev, [personaId]: next }))
   }
 
+  async function recordProgress(language: string) {
+    try {
+      const logged = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'holotalk', language, duration_seconds: 30 }),
+      })
+      const payload = await logged.json().catch(() => null)
+      const saved = logged.ok ? confirmedSession(payload) : null
+      setProgressNote(saved
+        ? t('progressSaved', { xp: formatJourneyCount(locale, saved.xp) })
+        : t('progressPending'))
+    } catch {
+      setProgressNote(t('progressPending'))
+    }
+  }
+
   async function send(event?: FormEvent) {
     event?.preventDefault()
     const personaId = persona
@@ -131,16 +151,13 @@ export function useHoloJourney() {
         acc += decoder.decode(value, { stream: true })
         updateThread(personaId, [...sent, { role: 'assistant', content: acc }])
       }
-      if (acc.trim()) {
-        void speakWithElevenLabs(acc, target)
-        void fetch('/api/sessions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode: 'holotalk', language: target, duration_seconds: 30 }),
-        }).then((logged) => {
-          if (!logged.ok) setProgressNote(t('progressPending'))
-        }).catch(() => setProgressNote(t('progressPending')))
+      if (!acc.trim() || isProviderFailure(acc)) {
+        updateThread(personaId, sent)
+        setError(t('error'))
+        return
       }
+      void speakWithElevenLabs(acc, target)
+      void recordProgress(target)
     } catch (err) {
       if (isAbortError(err)) return
       updateThread(personaId, sent)

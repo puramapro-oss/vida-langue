@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useLocale } from 'next-intl'
 import { motion } from 'framer-motion'
 import { Sparkles, Flame, Heart, Compass, Globe2, ArrowRight, Mic, Volume2 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
@@ -11,6 +12,7 @@ import Flywheel from '@/components/engagement/Flywheel'
 import SocialFeed from '@/components/engagement/SocialFeed'
 import HomeBlocks from '@/components/engagement/HomeBlocks'
 import { LEARNING_LANGUAGES, APP_NAME } from '@/lib/constants'
+import { withLocale } from '@/lib/journey-continuity'
 
 interface DailyMission {
   id: string
@@ -36,6 +38,7 @@ const fadeUp = {
 }
 
 export default function DashboardHomePage() {
+  const locale = useLocale()
   const { profile, loading } = useAuth()
   const supabase = createClient()
   const [mission, setMission] = useState<DailyMission | null>(null)
@@ -152,7 +155,7 @@ export default function DashboardHomePage() {
       {/* Quick actions */}
       <motion.div variants={fadeUp} className="grid gap-4 md:grid-cols-2">
         <Link
-          href="/dashboard/sessions/natif-instinct"
+          href={withLocale(locale, '/dashboard/sessions/natif-instinct')}
           className="group block"
           data-testid="quick-natif-instinct"
         >
@@ -176,7 +179,7 @@ export default function DashboardHomePage() {
         </Link>
 
         <Link
-          href="/dashboard/sessions/holotalk"
+          href={withLocale(locale, '/dashboard/sessions/holotalk')}
           className="group block"
           data-testid="quick-holotalk"
         >
@@ -203,7 +206,7 @@ export default function DashboardHomePage() {
       {/* Mission du jour */}
       {mission && (
         <motion.div variants={fadeUp}>
-          <Link href="/dashboard/missions" data-testid="mission-of-day">
+          <Link href={withLocale(locale, '/dashboard/missions')} data-testid="mission-of-day">
             <Card className="group p-6 transition-all hover:scale-[1.005]">
               <div className="flex items-start gap-4">
                 <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300">

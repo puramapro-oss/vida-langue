@@ -1,4 +1,5 @@
 import { API_URL } from './constants';
+import { confirmedSession } from './journey-contract';
 import { supabase } from './supabase';
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -21,20 +22,30 @@ export async function apiPost<T = unknown>(
     body: JSON.stringify(body),
     signal,
   });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Erreur ${res.status}`);
-  }
+  if (!res.ok) throw new Error(await errorMessage(res));
   return (await res.json()) as T;
+}
+
+async function errorMessage(res: Response): Promise<string> {
+  const text = await res.text();
+  try {
+    const parsed = JSON.parse(text) as { error?: unknown };
+    if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+  } catch {
+    // The provider sent a plain-text failure.
+  }
+  return text.trim() || `Erreur ${res.status}`;
+}
+
+export function progressLabel(saved: { xp: number } | null): string {
+  if (!saved) return 'La progression sera synchronisée dès que le réseau revient.';
+  return `Progression enregistrée · +${saved.xp} XP`;
 }
 
 export async function apiGet<T = unknown>(path: string): Promise<T> {
   const headers = await authHeaders();
   const res = await fetch(`${API_URL}${path}`, { headers });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `Erreur ${res.status}`);
-  }
+  if (!res.ok) throw new Error(await errorMessage(res));
   return (await res.json()) as T;
 }
 
@@ -78,9 +89,9 @@ export async function logSession(input: {
   duration_seconds?: number;
   duration_minutes?: number;
   words_learned?: number;
-}): Promise<{ ok: boolean; xp_earned?: number }> {
+}): Promise<{ sessionId: string; xp: number }> {
   const mode = input.mode === 'natif-instinct' ? 'phonetic' : input.mode;
-  return apiPost('/sessions', {
+  const payload = await apiPost<unknown>('/sessions', {
     mode,
     language: input.language,
     duration_seconds:
@@ -88,12 +99,17 @@ export async function logSession(input: {
       Math.round((input.duration_minutes ?? 0) * 60),
     words_learned: input.words_learned ?? 0,
   });
+  const saved = confirmedSession(payload);
+  if (!saved) throw new Error('progression non confirmée');
+  return saved;
 }
 
 export async function fetchGuidedSession(input: {
   mode: string;
   language: string;
+  nativeLanguage?: string;
+  step?: number;
   topic?: string;
-}): Promise<{ phases: { title: string; text: string; duration: number }[] }> {
+}): Promise<{ text: string; mode: string; step: number }> {
   return apiPost('/sessions/guided', input);
 }

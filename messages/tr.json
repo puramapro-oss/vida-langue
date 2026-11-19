@@ -99,6 +99,7 @@
     "cancelled": "Alıştırma iptal edildi. Metnin duruyor.",
     "resumed": "Devam · {date}",
     "clear": "Yeni alıştırma",
+    "progressSaved": "İlerleme kaydedildi · +{xp} XP",
     "progressPending": "Ağ dönünce ilerleme eşitlenir.",
     "accountLanguages": "Hesabındaki diller kullanılıyor. Değiştir.",
     "setAccountLanguages": "Dillerini hesabında belirle",

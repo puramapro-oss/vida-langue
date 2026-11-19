@@ -99,6 +99,7 @@
     "cancelled": "Övningen avbröts. Din text är kvar.",
     "resumed": "Återupptagen · {date}",
     "clear": "Ny övning",
+    "progressSaved": "Framsteg sparat · +{xp} XP",
     "progressPending": "Framstegen synkas när nätet är tillbaka.",
     "accountLanguages": "Kontots språk används. Ändra dem.",
     "setAccountLanguages": "Ange dina språk på kontot",

@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button'
 
 interface ProfileTabProps {
   user: { email?: string }
-  profile: { email?: string; display_name?: string }
+  profile: { email?: string | null; display_name?: string | null }
   profileForm: { display_name: string; pseudo: string; bio: string }
   setProfileForm: React.Dispatch<React.SetStateAction<{ display_name: string; pseudo: string; bio: string }>>
   saving: boolean

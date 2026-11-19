@@ -1,4 +1,7 @@
 import { defaultLocale, locales, type Locale } from '@/i18n/config'
+import { journeyStorageKey } from '@/lib/journey-contract'
+
+export { confirmedSession, isProviderFailure, PROVIDER_FAILURE_MARK } from '@/lib/journey-contract'
 
 /** Scripts whose learning text must stay right-to-left inside a left-to-right UI. */
 export const RTL_LANGUAGE_CODES = ['ar', 'he', 'fa', 'ur'] as const
@@ -248,8 +251,7 @@ export function parseDraft<T>(raw: string | null | undefined, guard: (data: unkn
 }
 
 export function draftKey(userId: string | null | undefined, kind: JourneyKind): string {
-  const owner = userId && /^[A-Za-z0-9_-]{1,80}$/.test(userId) ? userId : 'anon'
-  return `veda-journey:v1:${owner}:${kind}`
+  return journeyStorageKey(userId, kind)
 }
 
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>

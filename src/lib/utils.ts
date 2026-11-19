@@ -7,6 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatPrice(cents: number): string {
+  if (!Number.isFinite(cents)) return '—'
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
     currency: 'EUR',
@@ -14,15 +15,18 @@ export function formatPrice(cents: number): string {
 }
 
 export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return '—'
   return new Intl.NumberFormat('fr-FR').format(n)
 }
 
 export function formatDate(date: string | Date): string {
+  const parsed = new Date(date)
+  if (Number.isNaN(parsed.getTime())) return 'Date invalide'
   return new Intl.DateTimeFormat('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(new Date(date))
+  }).format(parsed)
 }
 
 export function getGreeting(): string {

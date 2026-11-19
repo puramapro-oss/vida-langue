@@ -99,6 +99,7 @@
     "cancelled": "Oefening geannuleerd. Je tekst blijft bewaard.",
     "resumed": "Hervat · {date}",
     "clear": "Nieuwe oefening",
+    "progressSaved": "Voortgang opgeslagen · +{xp} XP",
     "progressPending": "Voortgang synchroniseert zodra het netwerk terug is.",
     "accountLanguages": "Talen van je account. Wijzigen.",
     "setAccountLanguages": "Stel je talen in op je account",

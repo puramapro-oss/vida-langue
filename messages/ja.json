@@ -99,6 +99,7 @@
     "cancelled": "練習を取り消しました。文章は残っています。",
     "resumed": "再開 · {date}",
     "clear": "新しい練習",
+    "progressSaved": "進捗を記録しました · +{xp} XP",
     "progressPending": "通信が戻ると進捗を同期します。",
     "accountLanguages": "アカウントの言語を使用中。変更する。",
     "setAccountLanguages": "アカウントで言語を設定",

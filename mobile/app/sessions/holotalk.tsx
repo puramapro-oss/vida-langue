@@ -16,7 +16,9 @@ import { Background } from '@/components/Background';
 import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
-import { readHoloThread, writeHoloThread } from '@/lib/journey-memory';
+import { logSession, progressLabel } from '@/lib/api';
+import { isProviderFailure } from '@/lib/journey-contract';
+import { loadHoloDraft, saveHoloDraft, type HoloMessage } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 import { supabase } from '@/lib/supabase';
 
@@ -80,28 +82,56 @@ const PERSONAS: Persona[] = [
   },
 ];
 
-type Message = { role: 'user' | 'assistant'; content: string };
+type Message = HoloMessage;
 
 export default function Holotalk() {
-  const { profile } = useAuth();
+  const { profile, user, loading: authLoading } = useAuth();
   const [persona, setPersona] = useState<Persona>(PERSONAS[0]);
-  const [messages, setMessages] = useState<Message[]>(() => readHoloThread(PERSONAS[0].id) ?? []);
+  const [threads, setThreads] = useState<Record<string, Message[]>>({});
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progressNote, setProgressNote] = useState<string | null>(null);
+  const [resumed, setResumed] = useState(false);
+  const [ready, setReady] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const messages = threads[persona.id] ?? [];
+
+  useEffect(() => {
+    if (authLoading) return;
+    let cancel = false;
+    loadHoloDraft(user?.id).then((draft) => {
+      if (cancel) return;
+      if (draft) {
+        const known = PERSONAS.find((item) => item.id === draft.data.persona);
+        if (known) setPersona(known);
+        setThreads(draft.data.threads);
+        setResumed(true);
+      }
+      setReady(true);
+    }).catch(() => {
+      if (!cancel) setReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [authLoading, user?.id]);
+
+  useEffect(() => {
+    if (!ready) return;
+    saveHoloDraft(user?.id, { persona: persona.id, threads }).catch(() => {});
+  }, [ready, persona.id, threads, user?.id]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
   function remember(next: Message[], personaId = persona.id) {
-    writeHoloThread(personaId, next);
-    setMessages(next);
+    setThreads((prev) => ({ ...prev, [personaId]: next }));
   }
 
   async function send() {
     const trimmed = input.trim();
-    if (!trimmed || busy) return;
+    if (!trimmed || busy || !ready) return;
     setInput('');
     setError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -135,15 +165,37 @@ export default function Holotalk() {
       });
 
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const failure = await res.text();
+        let message = `Erreur ${res.status}`;
+        try {
+          const parsed = JSON.parse(failure) as { error?: unknown };
+          if (typeof parsed.error === 'string' && parsed.error.trim()) message = parsed.error;
+        } catch {
+          if (failure.trim()) message = failure.trim();
+        }
+        throw new Error(message);
       }
 
       const text = await res.text();
-      const reply = text.trim().length > 0 ? text : '…';
-      remember([...optimistic, { role: 'assistant', content: reply }]);
+      if (!text.trim() || isProviderFailure(text)) {
+        remember(optimistic);
+        setError('Impossible de répondre pour le moment 🌿');
+        return;
+      }
+      remember([...optimistic, { role: 'assistant', content: text }]);
 
       Speech.stop();
-      Speech.speak(reply, { language: persona.voice, rate: 0.92 });
+      Speech.speak(text, { language: persona.voice, rate: 0.92 });
+      try {
+        const saved = await logSession({
+          mode: 'holotalk',
+          language: persona.language,
+          duration_seconds: 30,
+        });
+        setProgressNote(progressLabel(saved));
+      } catch {
+        setProgressNote(progressLabel(null));
+      }
     } catch (e: unknown) {
       if (e instanceof Error && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Erreur';
@@ -177,6 +229,12 @@ export default function Holotalk() {
             <Text className="text-emerald-200/70 text-sm">
               {persona.emoji} {persona.name} · {persona.description}
             </Text>
+            {resumed ? (
+              <Text className="mt-1 text-xs text-emerald-300">Reprise de l'exercice.</Text>
+            ) : null}
+            {progressNote ? (
+              <Text className="mt-1 text-xs text-emerald-200/70">{progressNote}</Text>
+            ) : null}
 
             <ScrollView
               horizontal
@@ -191,10 +249,9 @@ export default function Holotalk() {
                     key={p.id}
                     onPress={() => {
                       if (busy) cancel();
-                      writeHoloThread(persona.id, messages);
                       setPersona(p);
-                      setMessages(readHoloThread(p.id) ?? []);
                       setError(null);
+                      setProgressNote(null);
                       Speech.stop();
                       Haptics.selectionAsync().catch(() => {});
                     }}

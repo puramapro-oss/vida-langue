@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs } from '@/lib/elevenlabs-client'
 import {
   accountLanguages,
+  confirmedSession,
   draftKey,
   formatJourneyCount,
   formatJourneyStamp,
@@ -136,18 +137,29 @@ export function usePhoneticJourney() {
         return
       }
       setResult(data)
-      void fetch('/api/sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'phonetic', language: target, duration_seconds: 60, words_learned: 1 }),
-      }).then((logged) => {
-        if (!logged.ok) setProgressNote(t('progressPending'))
-      }).catch(() => setProgressNote(t('progressPending')))
+      void recordProgress()
     } catch (err) {
       if (isAbortError(err)) return
       setError(t('offline'))
     } finally {
       if (requestRef.current === requestId) setLoading(false)
+    }
+  }
+
+  async function recordProgress() {
+    try {
+      const logged = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'phonetic', language: target, duration_seconds: 60, words_learned: 1 }),
+      })
+      const payload = await logged.json().catch(() => null)
+      const saved = logged.ok ? confirmedSession(payload) : null
+      setProgressNote(saved
+        ? t('progressSaved', { xp: formatJourneyCount(locale, saved.xp) })
+        : t('progressPending'))
+    } catch {
+      setProgressNote(t('progressPending'))
     }
   }
 

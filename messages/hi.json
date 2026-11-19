@@ -99,6 +99,7 @@
     "cancelled": "अभ्यास रद्द। आपका पाठ सुरक्षित है।",
     "resumed": "जारी · {date}",
     "clear": "नया अभ्यास",
+    "progressSaved": "प्रगति सहेजी गई · +{xp} XP",
     "progressPending": "नेटवर्क लौटते ही प्रगति सिंक होगी।",
     "accountLanguages": "खाते की भाषाएँ उपयोग में हैं। बदलें।",
     "setAccountLanguages": "अपने खाते में भाषाएँ तय करें",

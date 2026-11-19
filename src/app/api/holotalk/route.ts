@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase'
 import { streamClaude } from '@/lib/claude'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { normalizeHolotalkLanguages, normalizeHolotalkPersona } from '@/lib/journey-continuity'
+import { PROVIDER_FAILURE_MARK } from '@/lib/journey-contract'
 import { getRequestUser } from '@/lib/request-user'
 import type { Plan } from '@/types'
 
@@ -112,9 +113,8 @@ export async function POST(req: NextRequest) {
             controller.enqueue(encoder.encode(chunk))
           }
           controller.close()
-        } catch (err) {
-          const message = err instanceof Error ? err.message : 'Erreur'
-          controller.enqueue(encoder.encode(`\n\n[VEDA a perdu le souffle : ${message}]`))
+        } catch {
+          controller.enqueue(encoder.encode(`\n\n${PROVIDER_FAILURE_MARK}]`))
           controller.close()
         }
       },
@@ -126,8 +126,7 @@ export async function POST(req: NextRequest) {
         'Cache-Control': 'no-cache',
       },
     })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erreur inconnue'
-    return NextResponse.json({ error: message }, { status: 500 })
+  } catch {
+    return NextResponse.json({ error: 'VEDA n\'a pas pu continuer. Réessaie.' }, { status: 502 })
   }
 }

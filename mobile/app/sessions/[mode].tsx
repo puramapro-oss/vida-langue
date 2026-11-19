@@ -10,15 +10,29 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { Background } from '@/components/Background';
+import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
-import { fetchGuidedSession, logSession } from '@/lib/api';
+import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
+import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
 
+function learningCode(profile: unknown): string {
+  if (!profile || typeof profile !== 'object') return 'en';
+  const list = (profile as { languages_learning?: unknown }).languages_learning;
+  const first = Array.isArray(list) ? list.find((item) => typeof item === 'string') : null;
+  if (typeof first !== 'string') return 'en';
+  const code = first.trim().toLowerCase().slice(0, 2);
+  return /^[a-z]{2}$/.test(code) ? code : 'en';
+}
+
 export default function GuidedSessionScreen() {
   const { mode } = useLocalSearchParams<{ mode: string }>();
+  const { profile } = useAuth();
   const config = SESSION_MODES.find((m) => m.slug === mode);
+  const target = learningCode(profile);
+  const native = profileNativeCode(profile);
 
   const [phases, setPhases] = useState<Phase[]>([]);
   const [currentPhase, setCurrentPhase] = useState(0);
@@ -26,6 +40,7 @@ export default function GuidedSessionScreen() {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [progressNote, setProgressNote] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -48,11 +63,15 @@ export default function GuidedSessionScreen() {
       } else {
         setRunning(false);
         Speech.stop();
-        logSession({
+        void logSession({
           mode: mode ?? 'unknown',
           duration_minutes: config?.duration ?? 15,
-          language: 'en',
-        }).catch(() => {});
+          language: target,
+        }).then((saved) => {
+          setProgressNote(progressLabel(saved));
+        }).catch(() => {
+          setProgressNote(progressLabel(null));
+        });
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success
         ).catch(() => {});
@@ -61,24 +80,29 @@ export default function GuidedSessionScreen() {
     }
     const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [running, secondsLeft, currentPhase, phases, mode, config]);
+  }, [running, secondsLeft, currentPhase, phases, mode, config, target]);
 
   async function load() {
     if (!mode || !config) return;
     setError(null);
     setLoading(true);
     try {
-      const res = await fetchGuidedSession({
-        mode,
-        language: 'en',
-      });
-      const list = (res.phases ?? []).map((p) => ({
-        title: p.title,
-        text: p.text,
-        duration: Math.max(30, p.duration ?? 60),
-      }));
-      if (list.length === 0) {
-        throw new Error('Pas de phases retournées');
+      const steps = mode === 'neuroflow' ? [0, 1, 2] : [0];
+      const list: Phase[] = [];
+      for (const step of steps) {
+        const res = await fetchGuidedSession({
+          mode,
+          language: target,
+          nativeLanguage: native,
+          step,
+        });
+        const text = res.text?.trim();
+        if (!text) throw new Error('Pas de texte retourné');
+        list.push({
+          title: `Phase ${step + 1}`,
+          text,
+          duration: Math.max(30, Math.round((config.duration * 60) / steps.length)),
+        });
       }
       setPhases(list);
       setCurrentPhase(0);
@@ -161,6 +185,9 @@ export default function GuidedSessionScreen() {
                 {error ? (
                   <Text className="mt-3 text-red-400">{error}</Text>
                 ) : null}
+                {progressNote ? (
+                  <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
+                ) : null}
               </Card>
             </View>
           ) : (
@@ -180,6 +207,9 @@ export default function GuidedSessionScreen() {
                 <Text className="mt-4 text-base text-emerald-100/90">
                   {phase?.text}
                 </Text>
+                {progressNote ? (
+                  <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
+                ) : null}
                 <View className="mt-6 gap-3">
                   {running ? (
                     <Button

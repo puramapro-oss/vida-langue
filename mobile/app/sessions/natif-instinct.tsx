@@ -14,8 +14,8 @@ import { Background } from '@/components/Background';
 import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { fetchPhonetic, logSession, type PhoneticResult } from '@/lib/api';
-import { readPhoneticDraft, writePhoneticDraft } from '@/lib/journey-memory';
+import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
+import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 
 const LANGUAGES = [
@@ -28,20 +28,42 @@ const LANGUAGES = [
 ];
 
 export default function NatifInstinct() {
-  const { profile } = useAuth();
-  const restored = readPhoneticDraft();
-  const [text, setText] = useState(restored?.text ?? '');
-  const [target, setTarget] = useState(
-    LANGUAGES.find((language) => language.code === restored?.target) ?? LANGUAGES[0]
-  );
-  const [result, setResult] = useState<PhoneticResult | null>(restored?.result ?? null);
+  const { profile, user, loading: authLoading } = useAuth();
+  const [text, setText] = useState('');
+  const [target, setTarget] = useState(LANGUAGES[0]);
+  const [result, setResult] = useState<PhoneticResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progressNote, setProgressNote] = useState<string | null>(null);
+  const [resumed, setResumed] = useState(false);
+  const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    writePhoneticDraft({ text, target: target.code, result });
-  }, [text, target.code, result]);
+    if (authLoading) return;
+    let cancel = false;
+    loadPhoneticDraft(user?.id).then((draft) => {
+      if (cancel) return;
+      if (draft) {
+        setText(draft.data.text);
+        const language = LANGUAGES.find((item) => item.code === draft.data.target);
+        if (language) setTarget(language);
+        setResult(draft.data.result);
+        setResumed(true);
+      }
+      setReady(true);
+    }).catch(() => {
+      if (!cancel) setReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [authLoading, user?.id]);
+
+  useEffect(() => {
+    if (!ready) return;
+    savePhoneticDraft(user?.id, { text, target: target.code, result }).catch(() => {});
+  }, [ready, text, target.code, result, user?.id]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -53,6 +75,7 @@ export default function NatifInstinct() {
   }
 
   async function decompose() {
+    if (!ready) return;
     if (!text.trim()) {
       setError('Tape une phrase à décomposer 🌱');
       return;
@@ -72,12 +95,17 @@ export default function NatifInstinct() {
         controller.signal
       );
       setResult(res);
-      await logSession({
-        mode: 'phonetic',
-        duration_seconds: 60,
-        language: target.code,
-        words_learned: 1,
-      }).catch(() => {});
+      try {
+        const saved = await logSession({
+          mode: 'phonetic',
+          duration_seconds: 60,
+          language: target.code,
+          words_learned: 1,
+        });
+        setProgressNote(progressLabel(saved));
+      } catch {
+        setProgressNote(progressLabel(null));
+      }
     } catch (e: unknown) {
       if (e instanceof Error && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Erreur inconnue';
@@ -109,6 +137,12 @@ export default function NatifInstinct() {
           <Text className="mt-2 text-emerald-200/70">
             Décompose une phrase en 3 couches phonétiques.
           </Text>
+          {resumed ? (
+            <Text className="mt-2 text-sm text-emerald-300">Reprise de l'exercice.</Text>
+          ) : null}
+          {progressNote ? (
+            <Text className="mt-2 text-xs text-emerald-200/70">{progressNote}</Text>
+          ) : null}
 
           <View className="mt-6">
             <Text className="mb-2 text-sm text-emerald-100/80">Langue cible</Text>

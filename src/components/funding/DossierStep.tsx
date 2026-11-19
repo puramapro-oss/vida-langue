@@ -8,7 +8,7 @@ interface Aide {
   id: string
   nom: string
   type_aide: string
-  organisme: string
+  organisme?: string
   montant_max: number | null
   url_info: string | null
 }
@@ -44,7 +44,8 @@ export default function DossierStep({ aides, typeLabels, onBack }: DossierStepPr
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-white text-sm">{aide.nom}</h3>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    {typeLabels[aide.type_aide] || aide.type_aide} · {aide.organisme}
+                    {typeLabels[aide.type_aide] || aide.type_aide}
+                    {aide.organisme ? ` · ${aide.organisme}` : ''}
                   </p>
                   <p className="text-xs text-emerald-400 mt-1">
                     {aide.montant_max ? `Jusqu'à ${aide.montant_max.toLocaleString('fr-FR')} €` : 'Montant variable'}
