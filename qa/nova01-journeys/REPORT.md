@@ -124,3 +124,27 @@ Incident réparé, hors commit : un `npm ci` lancé par erreur à la racine du w
 | `tsc` web et build webpack | BLOQUÉ sur `GuidedSession` / X04 |
 | Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
 | Expo, fournisseurs, GitNexus, CI | NON TESTÉ |
+
+## Déblocage 2026-11-21 — GuidedSession
+
+Ordre : terminer le lot. Branche X04 et `elevenlabs-client.ts` non modifiés. `SessionControls.tsx` et `qa/x04-tts-cancel` non modifiés.
+
+`src/components/sessions/GuidedSession.tsx` :
+
+- `finish` est déclaré avant l'effet qui l'appelle.
+- `ttsRate?` est accepté. Le débit reste dans le client TTS.
+- Le retour utilise `withLocale` et `journey.backSessions` (16 locales déjà présentes).
+- Le toast « +N XP » part seulement de `confirmedSession` (`ok`, `session_id`, `xp_earned`).
+- `finishedRef` empêche un second `POST /api/sessions` pour la même session. `start` et `reset` rouvrent le droit d'enregistrer.
+
+### Preuves
+
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0, 0 erreur.
+- PASS — `npx eslint src/components/sessions/GuidedSession.tsx` : exit 0.
+- PASS — vitest 4 fichiers, 22 tests, exit 0.
+- PASS — `npx next build --webpack` : exit 0. Compilation 6,6 s, TypeScript 5,7 s, 41 pages statiques.
+- BLOQUÉ — `npx next build` (Turbopack, script `build`) : exit 1, `Symlink [project]/nova01-vida-langue-20261115/node_modules is invalid, it points out of the filesystem root`. Cause : `next.config.ts` sale, non commité. Le build qui passe est `npx next build --webpack`.
+- PARTIEL — parcours guidé cliqué dans le navigateur. La page exige une session. Pas de compte de test utilisé.
+- NON TESTÉ — Expo, ElevenLabs, Claude, écriture Supabase, CI, push. GitNexus non indexé.
+
+Code validé localement. Non intégré : pas de push.

@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import Card from '@/components/ui/Card'
 import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
+import { confirmedSession, withLocale } from '@/lib/journey-continuity'
 import SessionSetup from './SessionSetup'
 import SessionProgress from './SessionProgress'
 import SessionControls from './SessionControls'
@@ -24,6 +26,8 @@ interface Props {
   title: string
   intro: string
   durationMin: number
+  /** Accepted so the guided pages typecheck. Playback rate stays in the TTS client. */
+  ttsRate?: number
   phases: Phase[]
   accentColor: string
   accentBg: string
@@ -44,6 +48,8 @@ export default function GuidedSession({
   scenarioOptions,
 }: Props) {
   const { profile } = useAuth()
+  const locale = useLocale()
+  const t = useTranslations('journey')
   const [target, setTarget] = useState('en')
   const [native, setNative] = useState('fr')
   const [topic, setTopic] = useState(topicOptions?.[0]?.value ?? '')
@@ -56,6 +62,7 @@ export default function GuidedSession({
   const [completed, setCompleted] = useState(false)
   const startedAtRef = useRef<number | null>(null)
   const tickRef = useRef<NodeJS.Timeout | null>(null)
+  const finishedRef = useRef(false)
 
   useEffect(() => {
     const p = profile as unknown as { language_native?: string; languages_learning?: string[] } | null
@@ -63,13 +70,44 @@ export default function GuidedSession({
     if (p?.languages_learning?.[0]) setTarget(p.languages_learning[0])
   }, [profile])
 
+  const finish = useCallback(async () => {
+    if (finishedRef.current) return
+    finishedRef.current = true
+    setRunning(false)
+    setCompleted(true)
+    stopSpeaking()
+    const elapsed = startedAtRef.current
+      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
+      : durationMin * 60
+    try {
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          language: target,
+          duration_seconds: elapsed,
+        }),
+      })
+      const payload = await res.json().catch(() => null)
+      const saved = res.ok ? confirmedSession(payload) : null
+      if (saved) {
+        toast.success(`Session terminée 🌱 +${saved.xp} XP gravés dans ton univers VEDA.`)
+        return
+      }
+      toast.message(t('progressPending'))
+    } catch {
+      toast.message(t('progressPending'))
+    }
+  }, [mode, target, durationMin, t])
+
   useEffect(() => {
     if (!running) return
     tickRef.current = setInterval(() => {
       setSecondsLeft(prev => {
         if (prev <= 1) {
           if (tickRef.current) clearInterval(tickRef.current)
-          finish()
+          void finish()
           return 0
         }
         return prev - 1
@@ -114,6 +152,7 @@ export default function GuidedSession({
   }
 
   async function start() {
+    finishedRef.current = false
     setRunning(true)
     setCompleted(false)
     setStep(0)
@@ -138,6 +177,7 @@ export default function GuidedSession({
   }
 
   function reset() {
+    finishedRef.current = false
     pause()
     setStep(0)
     setContent('')
@@ -146,32 +186,6 @@ export default function GuidedSession({
     startedAtRef.current = null
   }
 
-  const finish = useCallback(async () => {
-    setRunning(false)
-    setCompleted(true)
-    stopSpeaking()
-    const elapsed = startedAtRef.current
-      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
-      : durationMin * 60
-    try {
-      const res = await fetch('/api/sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode,
-          language: target,
-          duration_seconds: elapsed,
-        }),
-      })
-      const data = await res.json()
-      if (data.xp_earned) {
-        toast.success(`Session terminée 🌱 +${data.xp_earned} XP gravés dans ton univers VEDA.`)
-      }
-    } catch {
-      toast.message('Session terminée. La synchronisation reprendra dès que tu retrouves le réseau.')
-    }
-  }, [mode, target, durationMin])
-
   const minutes = Math.floor(secondsLeft / 60)
   const seconds = secondsLeft % 60
   const progress = ((durationMin * 60 - secondsLeft) / (durationMin * 60)) * 100
@@ -179,10 +193,10 @@ export default function GuidedSession({
   return (
     <div className="mx-auto max-w-3xl space-y-6" data-testid={`session-${mode}`}>
       <Link
-        href="/dashboard/sessions"
+        href={withLocale(locale, '/dashboard/sessions')}
         className="inline-flex items-center gap-1 text-sm text-[var(--text-muted)] hover:text-emerald-300"
       >
-        <ArrowLeft className="h-4 w-4" /> Retour aux sessions
+        <ArrowLeft className="h-4 w-4" /> {t('backSessions')}
       </Link>
 
       <header className="space-y-2">
