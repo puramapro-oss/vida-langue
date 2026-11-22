@@ -148,3 +148,36 @@ Ordre : terminer le lot. Branche X04 et `elevenlabs-client.ts` non modifiés. `S
 - NON TESTÉ — Expo, ElevenLabs, Claude, écriture Supabase, CI, push. GitNexus non indexé.
 
 Code validé localement. Non intégré : pas de push.
+
+## Parcours 2026-11-22 — fin, voix, langue
+
+Parent conservé : `ce2e1378bbd9f2ebe95401ff68dd8371ea5e8021`. Corrections de `GuidedSession` (finish avant l'effet, `ttsRate?`, lien localisé, XP confirmé, un seul POST) non réécrites. `elevenlabs-client.ts`, `SessionControls.tsx` et `qa/x04-tts-cancel` non modifiés. Pas de second moteur vocal. ONE et IAO non touchés.
+
+Défauts constatés et corrigés :
+
+- Une phase vide ou portant `[VEDA a perdu le souffle` pouvait être affichée, lue, puis gravée. `speakableText` refuse ce texte. `POST /api/sessions/guided` répond 502 sans le renvoyer. Le guidé ne poste `/api/sessions` que si une phase parlable a été livrée. L'échec de la première phase arrête le minuteur.
+- Dernière phase : bouton Terminer, sans attendre la fin du minuteur. Le mobile guidé fait de même et enregistre la durée réellement écoulée. L'XP reste celle du mode.
+- Le mobile guidé lisait tout en `fr-FR` à débit fixe 0,85. Il parle maintenant `speechLocale(cible)` et `guidedPlaybackRate(mode)` (neuroflow 0,92, sleep 0,78, hypno 0,82, spirituel 0,85, sinon 0,95). `ttsRate` web reste optionnel et n'est pas poussé dans le client TTS réservé.
+- Les langues du compte n'écrasent plus un choix déjà fait : une seule hydratation, code connu seulement.
+- Échec de lecture : toast ou ligne « La voix n'a pas pu démarrer ». Les 16 locales ont `finish`, `voiceFailed`, `sessionDone`, `startHint`.
+- Reprise Natif Instinct / HoloTalk inchangée (brouillon, pas un score).
+
+### Preuves
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `npx eslint --max-warnings 0` sur les fichiers web touchés : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit` : exit 0.
+- PASS — `npx next build --webpack` avec l'env locale déjà présente (valeurs non recopiées) : exit 0, 41 pages. Sans cet env : échec préexistant `supabaseUrl is required` sur `/api/referral`, hors de ce lot.
+- PASS — `next dev --webpack` port 3016 : `/` → `/fr`. `/fr/dashboard/sessions/neuroflow` → `/login?next=%2Ffr%2Fdashboard%2Fsessions%2Fneuroflow`. `/de/dashboard/sessions/holotalk` → `/login?next=%2Fde%2Fdashboard%2Fsessions%2Fholotalk`. Quatre POST sans session : 401 `{"error":"Non authentifié"}`. La page de connexion contient le champ email.
+- PARTIEL — bouton Terminer, changement de langue à l'écran, reprise après interruption, erreur TTS réelle : pas de session de compte, pas d'appel ElevenLabs ni Claude.
+- BLOQUÉ — `npx next build` Turbopack : non relancé. Cause déjà observée : `next.config.ts` sale, lien `node_modules` hors racine. Fichier non modifié.
+- NON TESTÉ — simulateur Expo, fournisseurs, écriture Supabase, CI, push. GitNexus non indexé.
+
+| Sujet | Classe |
+| --- | --- |
+| Contrat parole, débit optionnel, langue, tests, tsc, eslint, tsc mobile, build webpack | PASS |
+| Barrière login et locale dans `next` | PASS |
+| Parcours authentifié cliqué, voix réelle | PARTIEL |
+| Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
+| Expo, fournisseurs, GitNexus, CI, push | NON TESTÉ |

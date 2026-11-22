@@ -103,6 +103,10 @@
     "progressPending": "网络恢复后会同步进度。",
     "accountLanguages": "正在使用账户中的语言。去修改。",
     "setAccountLanguages": "在账户中设置你的语言",
-    "offline": "连接中断。你的文字已保留。"
+    "offline": "连接中断。你的文字已保留。",
+    "finish": "结束",
+    "voiceFailed": "语音没能开始。文字仍显示在屏幕上。",
+    "sessionDone": "本次结束。明天再来，让它沉淀一下。",
+    "startHint": "开始本次，听听 VEDA。"
   }
 }

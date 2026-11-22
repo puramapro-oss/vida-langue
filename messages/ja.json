@@ -103,6 +103,10 @@
     "progressPending": "通信が戻ると進捗を同期します。",
     "accountLanguages": "アカウントの言語を使用中。変更する。",
     "setAccountLanguages": "アカウントで言語を設定",
-    "offline": "接続が切れました。文章は残っています。"
+    "offline": "接続が切れました。文章は残っています。",
+    "finish": "終了",
+    "voiceFailed": "音声を開始できませんでした。文章はそのまま表示されます。",
+    "sessionDone": "セッション終了。明日また来て、定着させましょう。",
+    "startHint": "セッションを始めると VEDA の声が聞こえます。"
   }
 }

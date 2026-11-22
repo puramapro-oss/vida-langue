@@ -13,6 +13,7 @@ import {
   formatJourneyStamp,
   isAbortError,
   isHoloDraftData,
+  speakableText,
   pickJourneyLanguages,
   readDraft,
   serializeDraft,
@@ -162,7 +163,10 @@ export function useHoloJourney() {
         }
         return
       }
-      void speakWithElevenLabs(acc, target)
+      const spoken = speakableText(acc)
+      if (spoken) {
+        void speakWithElevenLabs(spoken, target).catch(() => setError(t('voiceFailed')))
+      }
       void recordProgress(target, controller)
     } catch (err) {
       if (isAbortError(err)) return
@@ -231,6 +235,10 @@ export function useHoloJourney() {
     cancel,
     retry: () => { void send() },
     clear,
-    speak: (text: string) => { void speakWithElevenLabs(text, target) },
+    speak: (text: string) => {
+      const clean = speakableText(text)
+      if (!clean) return
+      void speakWithElevenLabs(clean, target).catch(() => setError(t('voiceFailed')))
+    },
   }
 }

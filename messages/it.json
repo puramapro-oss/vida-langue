@@ -103,6 +103,10 @@
     "progressPending": "I progressi si sincronizzeranno al ritorno della rete.",
     "accountLanguages": "Lingue del tuo account. Modificale.",
     "setAccountLanguages": "Imposta le lingue nel tuo account",
-    "offline": "Connessione persa. Il testo è conservato."
+    "offline": "Connessione persa. Il testo è conservato.",
+    "finish": "Termina",
+    "voiceFailed": "La voce non è partita. Il testo resta sullo schermo.",
+    "sessionDone": "Sessione finita. Torna domani per fissarla.",
+    "startHint": "Avvia la sessione per sentire VEDA."
   }
 }

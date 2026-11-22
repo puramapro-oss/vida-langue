@@ -13,6 +13,7 @@ import {
   formatJourneyStamp,
   isAbortError,
   isPhoneticDraftData,
+  speakableText,
   pickJourneyLanguages,
   readDraft,
   serializeDraft,
@@ -226,7 +227,11 @@ export function usePhoneticJourney() {
     cancel,
     retry: () => { void submit() },
     clear,
-    speak: (text: string, lang: string) => { void speakWithElevenLabs(text, lang) },
+    speak: (text: string, lang: string) => {
+      const clean = speakableText(text)
+      if (!clean) return
+      void speakWithElevenLabs(clean, lang).catch(() => setError(t('voiceFailed')))
+    },
   }
 }
 

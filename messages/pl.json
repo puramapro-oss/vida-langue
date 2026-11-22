@@ -103,6 +103,10 @@
     "progressPending": "Postęp zsynchronizuje się, gdy wróci sieć.",
     "accountLanguages": "Używane są języki konta. Zmień je.",
     "setAccountLanguages": "Ustaw języki na koncie",
-    "offline": "Połączenie utracone. Tekst został zachowany."
+    "offline": "Połączenie utracone. Tekst został zachowany.",
+    "finish": "Zakończ",
+    "voiceFailed": "Głos nie wystartował. Tekst zostaje na ekranie.",
+    "sessionDone": "Sesja zakończona. Wróć jutro, żeby to zostało.",
+    "startHint": "Zacznij sesję, aby usłyszeć VEDA."
   }
 }

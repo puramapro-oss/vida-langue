@@ -103,3 +103,45 @@ export async function readChunked(store: ChunkStore, logicalKey: string): Promis
   }
   return joinStoredDraft(parts)
 }
+
+const SPEECH_LOCALES: Record<string, string> = {
+  en: 'en-US', es: 'es-ES', it: 'it-IT', de: 'de-DE', pt: 'pt-PT',
+  ja: 'ja-JP', zh: 'zh-CN', ko: 'ko-KR', ar: 'ar-SA', ru: 'ru-RU',
+  hi: 'hi-IN', tr: 'tr-TR', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', fr: 'fr-FR',
+}
+
+/** Pages that pass `ttsRate`. Absent means the shared default. */
+const GUIDED_TTS_RATES: Record<string, number> = {
+  neuroflow: 0.92,
+  sleep: 0.78,
+  hypno: 0.82,
+  spiritual: 0.85,
+}
+
+export function speechLocale(code: string | null | undefined): string {
+  const base = (code ?? '').trim().toLowerCase().split('-')[0] ?? ''
+  return SPEECH_LOCALES[base] ?? 'en-US'
+}
+
+export function playbackRate(rate?: number): number {
+  if (typeof rate !== 'number' || !Number.isFinite(rate)) return 0.95
+  return Math.min(1.2, Math.max(0.6, rate))
+}
+
+export function guidedPlaybackRate(mode: string | null | undefined): number {
+  if (!mode) return playbackRate()
+  return playbackRate(GUIDED_TTS_RATES[mode])
+}
+
+/** Text that may be spoken and shown. Empty copy and a provider failure are not. */
+export function knownLanguage(codes: readonly string[], code: string | null | undefined): string | null {
+  if (typeof code !== 'string' || code.length === 0) return null
+  return codes.includes(code) ? code : null
+}
+
+export function speakableText(text: string | null | undefined): string | null {
+  if (typeof text !== 'string') return null
+  const trimmed = text.trim()
+  if (!trimmed || isProviderFailure(trimmed)) return null
+  return trimmed
+}

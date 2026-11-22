@@ -103,6 +103,10 @@
     "progressPending": "Framstegen synkas när nätet är tillbaka.",
     "accountLanguages": "Kontots språk används. Ändra dem.",
     "setAccountLanguages": "Ange dina språk på kontot",
-    "offline": "Anslutningen bröts. Din text är kvar."
+    "offline": "Anslutningen bröts. Din text är kvar.",
+    "finish": "Avsluta",
+    "voiceFailed": "Rösten kunde inte starta. Texten stannar kvar.",
+    "sessionDone": "Sessionen är slut. Kom tillbaka i morgon så att det fastnar.",
+    "startHint": "Starta sessionen för att höra VEDA."
   }
 }

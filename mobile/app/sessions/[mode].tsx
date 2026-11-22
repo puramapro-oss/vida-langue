@@ -14,6 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
+import { guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -40,8 +41,11 @@ export default function GuidedSessionScreen() {
   const [running, setRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [progressNote, setProgressNote] = useState<string | null>(null);
+  const [startedOnce, setStartedOnce] = useState(false);
   const progressPosted = useRef(false);
+  const startedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -57,27 +61,12 @@ export default function GuidedSessionScreen() {
         setCurrentPhase(next);
         setSecondsLeft(phases[next].duration);
         Speech.stop();
-        Speech.speak(phases[next].text, { language: 'fr-FR', rate: 0.85 });
+        speakPhase(phases[next].text);
         Haptics.notificationAsync(
           Haptics.NotificationFeedbackType.Success
         ).catch(() => {});
       } else {
-        if (progressPosted.current) return;
-        progressPosted.current = true;
-        setRunning(false);
-        Speech.stop();
-        void logSession({
-          mode: mode ?? 'unknown',
-          duration_minutes: config?.duration ?? 15,
-          language: target,
-        }).then((saved) => {
-          setProgressNote(progressLabel(saved));
-        }).catch(() => {
-          setProgressNote(progressLabel(null));
-        });
-        Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success
-        ).catch(() => {});
+        completeSession();
       }
       return;
     }
@@ -85,11 +74,47 @@ export default function GuidedSessionScreen() {
     return () => clearTimeout(t);
   }, [running, secondsLeft, currentPhase, phases, mode, config, target]);
 
+  function speakPhase(text: string) {
+    const clean = speakableText(text);
+    if (!clean) return;
+    setVoiceError(null);
+    Speech.speak(clean, {
+      language: speechLocale(target),
+      rate: guidedPlaybackRate(mode),
+      onError: () => setVoiceError('La voix n\'a pas pu démarrer. Le texte reste affiché.'),
+    });
+  }
+
+  function completeSession() {
+    if (progressPosted.current) return;
+    progressPosted.current = true;
+    setRunning(false);
+    Speech.stop();
+    const elapsed = startedAtRef.current
+      ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
+      : 1;
+    void logSession({
+      mode: mode ?? 'unknown',
+      duration_seconds: elapsed,
+      language: target,
+    }).then((saved) => {
+      setProgressNote(progressLabel(saved));
+    }).catch(() => {
+      setProgressNote(progressLabel(null));
+    });
+    Haptics.notificationAsync(
+      Haptics.NotificationFeedbackType.Success
+    ).catch(() => {});
+  }
+
   async function load() {
     if (!mode || !config) return;
     progressPosted.current = false;
+    startedAtRef.current = null;
+    setStartedOnce(false);
     setProgressNote(null);
     setError(null);
+    setVoiceError(null);
     setLoading(true);
     try {
       const steps = mode === 'neuroflow' ? [0, 1, 2] : [0];
@@ -101,8 +126,8 @@ export default function GuidedSessionScreen() {
           nativeLanguage: native,
           step,
         });
-        const text = res.text?.trim();
-        if (!text) throw new Error('Pas de texte retourné');
+        const text = speakableText(res.text);
+        if (!text) throw new Error('VEDA n\'a pas pu préparer cette phase.');
         list.push({
           title: `Phase ${step + 1}`,
           text,
@@ -122,12 +147,11 @@ export default function GuidedSessionScreen() {
 
   function start() {
     if (phases.length === 0) return;
+    if (startedAtRef.current == null) startedAtRef.current = Date.now();
+    setStartedOnce(true);
     setRunning(true);
     Speech.stop();
-    Speech.speak(phases[currentPhase].text, {
-      language: 'fr-FR',
-      rate: 0.85,
-    });
+    speakPhase(phases[currentPhase].text);
   }
 
   function pause() {
@@ -188,7 +212,7 @@ export default function GuidedSessionScreen() {
                   />
                 </View>
                 {error ? (
-                  <Text className="mt-3 text-red-400">{error}</Text>
+                  <Text className="mt-3 text-red-400" accessibilityLiveRegion="assertive">{error}</Text>
                 ) : null}
                 {progressNote ? (
                   <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
@@ -215,6 +239,9 @@ export default function GuidedSessionScreen() {
                 {progressNote ? (
                   <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
                 ) : null}
+                {voiceError ? (
+                  <Text className="mt-3 text-sm text-amber-200" accessibilityLiveRegion="polite">{voiceError}</Text>
+                ) : null}
                 <View className="mt-6 gap-3">
                   {running ? (
                     <Button
@@ -234,6 +261,13 @@ export default function GuidedSessionScreen() {
                       onPress={start}
                     />
                   )}
+                  {startedOnce && currentPhase === phases.length - 1 ? (
+                    <Button
+                      testID="guided-finish"
+                      title="Terminer"
+                      onPress={completeSession}
+                    />
+                  ) : null}
                   <Button
                     testID="guided-restart"
                     title="Recharger une autre session"

@@ -103,6 +103,10 @@
     "progressPending": "Voortgang synchroniseert zodra het netwerk terug is.",
     "accountLanguages": "Talen van je account. Wijzigen.",
     "setAccountLanguages": "Stel je talen in op je account",
-    "offline": "Verbinding verbroken. Je tekst blijft bewaard."
+    "offline": "Verbinding verbroken. Je tekst blijft bewaard.",
+    "finish": "Voltooien",
+    "voiceFailed": "De stem kon niet starten. De tekst blijft zichtbaar.",
+    "sessionDone": "Sessie afgerond. Kom morgen terug om het te laten zakken.",
+    "startHint": "Start de sessie om VEDA te horen."
   }
 }

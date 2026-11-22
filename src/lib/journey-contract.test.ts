@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
+  guidedPlaybackRate,
   isProviderFailure,
+  playbackRate,
   shouldRecordProgress,
+  knownLanguage,
+  speakableText,
+  speechLocale,
   joinStoredDraft,
   journeyStorageKey,
   readChunked,
@@ -29,6 +34,29 @@ describe('confirmed session write', () => {
     expect(isProviderFailure('\n\n[VEDA a perdu le souffle]')).toBe(true)
     expect(isProviderFailure('Bonjour')).toBe(false)
     expect(isProviderFailure('')).toBe(false)
+  })
+
+  it('speaks only real phase text, in the chosen language, at an optional rate', () => {
+    expect(speakableText('  Bonjour  ')).toBe('Bonjour')
+    expect(speakableText('   ')).toBeNull()
+    expect(speakableText(null)).toBeNull()
+    expect(speakableText('\n\n[VEDA a perdu le souffle]')).toBeNull()
+    expect(speechLocale('ES')).toBe('es-ES')
+    expect(speechLocale('fr-FR')).toBe('fr-FR')
+    expect(speechLocale('xx')).toBe('en-US')
+    expect(speechLocale(null)).toBe('en-US')
+    expect(playbackRate()).toBe(0.95)
+    expect(playbackRate(0.82)).toBe(0.82)
+    expect(playbackRate(0.78)).toBe(0.78)
+    expect(playbackRate(0.92)).toBe(0.92)
+    expect(playbackRate(4)).toBe(1.2)
+    expect(playbackRate(Number.NaN)).toBe(0.95)
+    expect(guidedPlaybackRate('sleep')).toBe(0.78)
+    expect(guidedPlaybackRate('group')).toBe(0.95)
+    expect(guidedPlaybackRate(undefined)).toBe(0.95)
+    expect(knownLanguage(['fr', 'en'], 'fr')).toBe('fr')
+    expect(knownLanguage(['fr', 'en'], 'de')).toBeNull()
+    expect(knownLanguage(['fr'], '')).toBeNull()
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {

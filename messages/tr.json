@@ -103,6 +103,10 @@
     "progressPending": "Ağ dönünce ilerleme eşitlenir.",
     "accountLanguages": "Hesabındaki diller kullanılıyor. Değiştir.",
     "setAccountLanguages": "Dillerini hesabında belirle",
-    "offline": "Bağlantı koptu. Metnin duruyor."
+    "offline": "Bağlantı koptu. Metnin duruyor.",
+    "finish": "Bitir",
+    "voiceFailed": "Ses başlayamadı. Metin ekranda kalır.",
+    "sessionDone": "Oturum bitti. Yerleşmesi için yarın yine gel.",
+    "startHint": "VEDA'yı duymak için oturumu başlat."
   }
 }

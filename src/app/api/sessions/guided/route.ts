@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase'
 import { askClaude } from '@/lib/claude'
 import { getRequestUser } from '@/lib/request-user'
+import { speakableText } from '@/lib/journey-contract'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import type { Plan } from '@/types'
 
@@ -128,13 +129,19 @@ export async function POST(req: NextRequest) {
       body.topic,
     )
 
-    const text = await askClaude(
+    const text = speakableText(await askClaude(
       [{ role: 'user', content: userPrompt }],
       plan,
       system,
       'vida-main',
       user.id,
-    )
+    ))
+    if (!text) {
+      return NextResponse.json(
+        { error: 'VEDA n\'a pas pu générer la phase. Réessaie dans un instant.' },
+        { status: 502 },
+      )
+    }
 
     return NextResponse.json({ text, mode, step })
   } catch {
