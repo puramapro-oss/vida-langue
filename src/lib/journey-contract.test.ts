@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
   guidedElapsedSeconds,
+  guidedPausedMs,
   guidedPlaybackRate,
   guidedStartKind,
   isProviderFailure,
@@ -67,6 +68,12 @@ describe('confirmed session write', () => {
     expect(guidedElapsedSeconds(null, 5_000, 0)).toBe(1)
     expect(guidedElapsedSeconds(0, 9_000_000, 30)).toBe(7200)
     expect(guidedElapsedSeconds(5_000, 4_000, 30)).toBe(1)
+    expect(guidedPausedMs(0, null, 5_000)).toBe(0)
+    expect(guidedPausedMs(1_000, 4_000, 6_500)).toBe(3_500)
+    expect(guidedPausedMs(Number.NaN, 100, 50)).toBe(0)
+    expect(guidedElapsedSeconds(0, 10_000, 30, 8_000)).toBe(2)
+    expect(guidedElapsedSeconds(0, 10_000, 30, 20_000)).toBe(1)
+    expect(guidedElapsedSeconds(0, 10_000, 30, Number.NaN)).toBe(10)
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {

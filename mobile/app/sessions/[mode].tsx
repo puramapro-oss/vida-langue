@@ -14,7 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
-import { guidedElapsedSeconds, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
+import { guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -49,6 +49,11 @@ export default function GuidedSessionScreen() {
   const progressPosted = useRef(false);
   const posting = useRef(false);
   const startedAtRef = useRef<number | null>(null);
+  const pausedMsRef = useRef(0);
+  const pauseBeganRef = useRef<number | null>(null);
+  const elapsedRef = useRef<number | null>(null);
+  const sessionSeq = useRef(0);
+  const runningRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -59,6 +64,11 @@ export default function GuidedSessionScreen() {
   useEffect(() => {
     if (!running || phases.length === 0) return;
     if (secondsLeft <= 0) {
+      if (progressPosted.current) {
+        runningRef.current = false;
+        setRunning(false);
+        return;
+      }
       if (currentPhase < phases.length - 1) {
         const next = currentPhase + 1;
         setCurrentPhase(next);
@@ -91,25 +101,38 @@ export default function GuidedSessionScreen() {
   function completeSession() {
     if (progressPosted.current || posting.current) return;
     if (startedAtRef.current == null) return;
+    const saveId = sessionSeq.current;
     posting.current = true;
+    runningRef.current = false;
     setSavePending(false);
     setRunning(false);
     Speech.stop();
-    const elapsed = guidedElapsedSeconds(startedAtRef.current, Date.now(), 1);
+    if (elapsedRef.current == null) {
+      const now = Date.now();
+      elapsedRef.current = guidedElapsedSeconds(
+        startedAtRef.current,
+        now,
+        1,
+        guidedPausedMs(pausedMsRef.current, pauseBeganRef.current, now),
+      );
+    }
+    const elapsed = elapsedRef.current;
     void logSession({
       mode: mode ?? 'unknown',
       duration_seconds: elapsed,
       language: target,
     }).then((row) => {
+      if (sessionSeq.current !== saveId) return;
       progressPosted.current = true;
       setSaved(true);
       setSavePending(false);
       setProgressNote(progressLabel(row));
     }).catch(() => {
+      if (sessionSeq.current !== saveId) return;
       setSavePending(true);
       setProgressNote(progressLabel(null));
     }).finally(() => {
-      posting.current = false;
+      if (sessionSeq.current === saveId) posting.current = false;
     });
     Haptics.notificationAsync(
       Haptics.NotificationFeedbackType.Success
@@ -117,7 +140,14 @@ export default function GuidedSessionScreen() {
   }
 
   async function load() {
-    if (!mode || !config) return;
+    if (loading || !mode || !config) return;
+    sessionSeq.current += 1;
+    runningRef.current = false;
+    Speech.stop();
+    setRunning(false);
+    pausedMsRef.current = 0;
+    pauseBeganRef.current = null;
+    elapsedRef.current = null;
     progressPosted.current = false;
     posting.current = false;
     startedAtRef.current = null;
@@ -158,8 +188,14 @@ export default function GuidedSessionScreen() {
   }
 
   function start() {
-    if (phases.length === 0) return;
-    if (startedAtRef.current == null) startedAtRef.current = Date.now();
+    if (phases.length === 0 || runningRef.current || saved || progressPosted.current) return;
+    runningRef.current = true;
+    const now = Date.now();
+    if (pauseBeganRef.current != null) {
+      pausedMsRef.current = guidedPausedMs(pausedMsRef.current, pauseBeganRef.current, now);
+      pauseBeganRef.current = null;
+    }
+    if (startedAtRef.current == null) startedAtRef.current = now;
     setStartedOnce(true);
     setRunning(true);
     Speech.stop();
@@ -167,6 +203,8 @@ export default function GuidedSessionScreen() {
   }
 
   function pause() {
+    runningRef.current = false;
+    if (pauseBeganRef.current == null) pauseBeganRef.current = Date.now();
     setRunning(false);
     Speech.stop();
   }
@@ -258,7 +296,7 @@ export default function GuidedSessionScreen() {
                   <Text className="mt-3 text-sm text-amber-200" accessibilityLiveRegion="polite">{voiceError}</Text>
                 ) : null}
                 <View className="mt-6 gap-3">
-                  {running ? (
+                  {saved ? null : running ? (
                     <Button
                       testID="guided-pause"
                       title="Pause ⏸"

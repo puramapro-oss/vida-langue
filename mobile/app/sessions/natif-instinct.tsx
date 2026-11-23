@@ -77,11 +77,12 @@ export default function NatifInstinct() {
   }
 
   async function decompose() {
-    if (!ready) return;
+    if (!ready || loading) return;
     if (!text.trim()) {
       setError('Tape une phrase à décomposer 🌱');
       return;
     }
+    Speech.stop();
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;

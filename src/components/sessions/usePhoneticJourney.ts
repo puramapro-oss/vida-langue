@@ -117,6 +117,7 @@ export function usePhoneticJourney() {
     event?.preventDefault()
     const text = phrase.trim()
     if (!text || loading) return
+    stopSpeaking()
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller

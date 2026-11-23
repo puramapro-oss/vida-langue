@@ -217,3 +217,33 @@ Non touchés : `elevenlabs-client.ts`, `SessionControls.tsx`, `claude.ts`, ONE, 
 | Clic authentifié, voix réelle, débit web | PARTIEL |
 | Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
 | Expo, fournisseurs, Lighthouse, GitNexus, CI, push | NON TESTÉ |
+
+## Écarts 2026-11-23 — pause, rechargement, voix précédente
+
+Parent `e86cc9e39ac66488b8ce5841838605eb29a570a4`. Claim `.coord/NOVA01-VIDA-LANGUE-ECARTS-20261123.claim`. Une seule passe : le guidé comptait le temps de pause dans la durée gravée, un rechargement mobile pouvait accrocher une sauvegarde encore en vol, et une nouvelle demande laissait l’audio précédent. `elevenlabs-client.ts` et `SessionControls.tsx` non modifiés.
+
+Corrections :
+
+- `guidedPausedMs` ajoute la pause ouverte. `guidedElapsedSeconds` retire ces millisecondes (plancher 1 s, plafond 7200 s). Web et mobile guidé. Le premier essai de sauvegarde fige la durée : Réessayer ne l’allonge pas et ne poste pas un second score.
+- Web : un second `Démarrer` est ignoré tant que la session court. Échec de la première phase : le garde se relâche. La lecture de la phase livrée reste dans la langue de cette phase. `generate`, Natif Instinct et HoloTalk appellent `stopSpeaking()` avant la nouvelle demande.
+- Mobile guidé : Pause retire le temps, Recharger incrémente un numéro de session et ignore la sauvegarde précédente, `Speech.stop()` au chargement. Après confirmation, Démarrer ne relance plus le minuteur. Natif Instinct et HoloTalk coupent la voix au début de la demande.
+- Lien retour web : 44 px et anneau de focus. Lecteur d’écran réel non branché.
+
+Contrat laissé à X04, sans édition du client réservé : `speakWithElevenLabs(text, language)` n’accepte pas de débit. Critère quand le client l’ouvrira : paramètre optionnel, défaut 0,95, neuroflow 0,92, sleep 0,78, hypno 0,82, spirituel 0,85. Pas de second service ni de quota.
+
+### Preuves de cette passe
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Les assertions couvrent `guidedPausedMs` et la durée sans pause.
+- PASS — `npx eslint --max-warnings 0` sur les fichiers web touchés : exit 0. `useGuidedRun.ts` tient en 300 lignes.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- NON RELANCÉ — `npx next build --webpack`. Disque 99 % (11 Gi libres). La preuve webpack du parent `e86cc9e` n’est pas rejouée.
+- PARTIEL — clic authentifié. Pas de compte de test. Pas de lecteur d’écran réel.
+- NON TESTÉ — ElevenLabs, Claude, écriture Supabase, simulateur Expo, GitNexus, CI, push. Le bouton Réécouter de `SessionControls` reste réservé X04.
+
+| Sujet | Classe |
+| --- | --- |
+| Durée hors pause, garde double départ, voix coupée, tests, tsc, eslint, tsc mobile | PASS |
+| Build webpack | NON RELANCÉ — disque 99 % |
+| Clic authentifié, lecteur d’écran réel, débit web | PARTIEL |
+| Fournisseurs, Expo, GitNexus, CI, push | NON TESTÉ |

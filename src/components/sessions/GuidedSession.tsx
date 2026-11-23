@@ -61,7 +61,7 @@ export default function GuidedSession({
     <div className="mx-auto max-w-3xl space-y-6" data-testid={`session-${mode}`}>
       <Link
         href={withLocale(locale, '/dashboard/sessions')}
-        className="inline-flex items-center gap-1 text-sm text-[var(--text-muted)] hover:text-emerald-300"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-muted)] hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <ArrowLeft className="h-4 w-4" /> {t('backSessions')}
       </Link>

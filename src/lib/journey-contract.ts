@@ -148,18 +148,32 @@ export function speakableText(text: string | null | undefined): string | null {
 
 const MAX_SESSION_SECONDS = 7200
 
-/** Confirmed guided time. A stopped clock still counts as one second, never past the cap. */
+/** Closed pauses plus the pause still open. A bad clock adds nothing. */
+export function guidedPausedMs(
+  accumulatedMs: number,
+  pauseBeganMs: number | null,
+  nowMs: number,
+): number {
+  const base = Number.isFinite(accumulatedMs) && accumulatedMs > 0 ? accumulatedMs : 0
+  if (pauseBeganMs == null || !Number.isFinite(pauseBeganMs) || !Number.isFinite(nowMs)) return base
+  if (nowMs <= pauseBeganMs) return base
+  return base + (nowMs - pauseBeganMs)
+}
+
+/** Confirmed guided time. Pauses are removed. One second minimum, never past the cap. */
 export function guidedElapsedSeconds(
   startedAtMs: number | null,
   nowMs: number,
   fallbackSeconds: number,
+  pausedMs = 0,
 ): number {
   const cap = (value: number) => Math.max(1, Math.min(MAX_SESSION_SECONDS, Math.floor(value)))
   const fallback = Number.isFinite(fallbackSeconds) ? fallbackSeconds : 1
+  const paused = Number.isFinite(pausedMs) && pausedMs > 0 ? pausedMs : 0
   if (startedAtMs == null || !Number.isFinite(startedAtMs) || !Number.isFinite(nowMs)) {
     return cap(fallback)
   }
-  return cap((nowMs - startedAtMs) / 1000)
+  return cap((nowMs - startedAtMs - paused) / 1000)
 }
 
 /** Pause keeps the delivered phase. A saved run, or one with no phase, starts over. */

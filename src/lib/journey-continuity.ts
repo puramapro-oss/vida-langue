@@ -4,6 +4,7 @@ import { journeyStorageKey } from '@/lib/journey-contract'
 export {
   confirmedSession,
   guidedElapsedSeconds,
+  guidedPausedMs,
   guidedPlaybackRate,
   guidedStartKind,
   isProviderFailure,

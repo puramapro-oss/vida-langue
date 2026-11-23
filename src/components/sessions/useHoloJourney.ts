@@ -123,6 +123,7 @@ export function useHoloJourney() {
     const resend = !typed && last?.role === 'user'
     const text = typed || (resend ? last.content : '')
     if (!text || streaming) return
+    stopSpeaking()
     const history = resend ? current.slice(0, -1) : current
     const sent = [...history, { role: 'user' as const, content: text }]
     updateThread(personaId, [...sent, { role: 'assistant', content: '' }])

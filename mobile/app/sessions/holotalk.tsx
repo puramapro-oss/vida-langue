@@ -132,6 +132,7 @@ export default function Holotalk() {
   async function send() {
     const trimmed = input.trim();
     if (!trimmed || busy || !ready) return;
+    Speech.stop();
     setInput('');
     setError(null);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
