@@ -107,6 +107,7 @@
     "finish": "Bitir",
     "voiceFailed": "Ses başlayamadı. Metin ekranda kalır.",
     "sessionDone": "Oturum bitti. Yerleşmesi için yarın yine gel.",
-    "startHint": "VEDA'yı duymak için oturumu başlat."
+    "startHint": "VEDA'yı duymak için oturumu başlat.",
+    "pausedHint": "Duraklatıldı. « Démarrer » bu aşamayı sürdürür."
   }
 }

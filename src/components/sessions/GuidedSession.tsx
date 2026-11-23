@@ -121,14 +121,32 @@ export default function GuidedSession({
           )}
         </div>
 
+        {!run.running && !run.completed && run.content && !run.loading && (
+          <p className="text-sm text-[var(--text-secondary)]" role="status">{t('pausedHint')}</p>
+        )}
+
+        {run.completed && run.content && (
+          <p className="text-sm text-emerald-200" role="status">{t('sessionDone')}</p>
+        )}
+
         {run.running && run.step >= phases.length - 1 && (
           <button
             type="button"
             onClick={() => void run.finish()}
             disabled={run.loading}
-            className="inline-flex min-h-11 items-center rounded-full bg-emerald-500 px-4 text-sm font-medium text-white disabled:opacity-50"
+            className="inline-flex min-h-11 items-center rounded-full bg-emerald-500 px-4 text-sm font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
           >
             {t('finish')}
+          </button>
+        )}
+
+        {run.savePending && (
+          <button
+            type="button"
+            onClick={() => void run.finish()}
+            className="inline-flex min-h-11 items-center rounded-full border border-emerald-300/50 px-4 text-sm font-medium text-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {t('retry')}
           </button>
         )}
 

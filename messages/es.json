@@ -107,6 +107,7 @@
     "finish": "Terminar",
     "voiceFailed": "La voz no ha podido empezar. El texto sigue en pantalla.",
     "sessionDone": "Sesión terminada. Vuelve mañana para asentarlo.",
-    "startHint": "Empieza la sesión para oír a VEDA."
+    "startHint": "Empieza la sesión para oír a VEDA.",
+    "pausedHint": "En pausa. « Démarrer » continúa esta fase."
   }
 }

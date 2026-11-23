@@ -107,6 +107,7 @@
     "finish": "Beenden",
     "voiceFailed": "Die Stimme konnte nicht starten. Der Text bleibt sichtbar.",
     "sessionDone": "Sitzung beendet. Komm morgen wieder, damit es sich setzt.",
-    "startHint": "Starte die Sitzung, um VEDA zu hören."
+    "startHint": "Starte die Sitzung, um VEDA zu hören.",
+    "pausedHint": "Pause. „Démarrer“ setzt diese Phase fort."
   }
 }

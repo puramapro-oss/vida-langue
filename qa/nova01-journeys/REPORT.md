@@ -181,3 +181,39 @@ Défauts constatés et corrigés :
 | Parcours authentifié cliqué, voix réelle | PARTIEL |
 | Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
 | Expo, fournisseurs, GitNexus, CI, push | NON TESTÉ |
+
+## Clôture 2026-11-23 — pause, reprise, enregistrement
+
+Parent `96073b54a32285d717635bfce14486c4c1cb9c2d`. Claim `.coord/NOVA01-VIDA-LANGUE-CLOTURE-20261123.claim`. `progress.md` s'arrête en mai 2026 : Lighthouse, rejeu Playwright et signup humain restent hors lot (production gelée, aucun compte de test, `next.config.ts` non modifié).
+
+Défauts libres corrigés sur le guidé, sans second client IA ni moteur vocal :
+
+- Pause web : « Démarrer » (`SessionControls`, réservé, libellé inchangé) reprend la phase déjà livrée au lieu de la régénérer. Le texte `pausedHint` le dit dans les 16 locales.
+- La voix ne démarre pas tant que la session est en pause.
+- L'enregistrement n'est marqué fait qu'après `confirmedSession`. Sinon le bouton Réessayer rappelle `POST /api/sessions`. Quitter la page annule la requête en cours.
+- Durée gravée : au moins 1 s, au plus 7200 s (`guidedElapsedSeconds`), web et mobile.
+- La fin reste annoncée quand le texte de la phase reste à l'écran. Le bouton Terminer a un anneau de focus et 44 px de haut.
+- Mobile guidé : Réessayer si le réseau refuse, région live sur le texte et la note, libellé du minuteur.
+
+Non touchés : `elevenlabs-client.ts`, `SessionControls.tsx`, `claude.ts`, ONE, IAO, package, `next.config.ts`, `task_plan.md`, `progress.md`, STRIPE, migration antifraud, bundle. Le débit web reste dans le client réservé (0,95 en repli Web Speech). `ttsRate` des pages n'est toujours pas appliqué au web.
+
+### Preuves du 2026-11-23
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Le test de parole couvre `guidedStartKind` et `guidedElapsedSeconds`.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0, relancé après la dernière édition du hook.
+- PASS — `npx eslint --max-warnings 0` sur `GuidedSession.tsx` et `useGuidedRun.ts` : exit 0, même relance. Les deux fichiers restent sous 300 lignes.
+- PASS — `cd mobile && npx tsc --noEmit` : exit 0. `cmp` des deux `journey-contract.ts` : identiques.
+- PASS — `npx next build --webpack` avec l'env canonique déjà présente (valeurs non recopiées) : exit 0, Next.js 16.2.11, 41 pages. Avertissement middleware seulement.
+- PASS — `next dev --webpack` port 3016, processus arrêté ensuite, port libre. `GET /` → 307 `/fr`. `GET /fr/dashboard/sessions/neuroflow` → 307 `/login?next=%2Ffr%2Fdashboard%2Fsessions%2Fneuroflow`. `GET /de/dashboard/sessions/holotalk` → 307 `/login?next=%2Fde%2Fdashboard%2Fsessions%2Fholotalk`. `GET /fr/login` → 200, champ email et « connexion ». Quatre POST sans session : 401 `{"error":"Non authentifié"}`. `next-env.d.ts` restauré, non commité.
+- PARTIEL — pause, Terminer et Réessayer cliqués dans le navigateur : la page guidée exige une session. Pas de compte de test. La décision reprise/durée est prouvée par le test unitaire, pas par un clic.
+- PARTIEL — débit audio web : le client ElevenLabs réservé reste à 0,95. Le mobile applique le débit du mode.
+- BLOQUÉ — `npx next build` Turbopack : non relancé. Cause inchangée : `next.config.ts` sale, lien `node_modules` hors racine.
+- NON TESTÉ — voix ElevenLabs réelle, Claude, écriture Supabase, simulateur Expo, Lighthouse, Playwright authentifié, GitNexus, CI, push.
+
+| Sujet | Classe |
+| --- | --- |
+| Reprise de phase, durée, retry, tests, tsc, eslint, tsc mobile, build webpack | PASS |
+| Barrière login et locale dans `next` | PASS |
+| Clic authentifié, voix réelle, débit web | PARTIEL |
+| Build Turbopack | BLOQUÉ sur `next.config.ts` préexistant |
+| Expo, fournisseurs, Lighthouse, GitNexus, CI, push | NON TESTÉ |

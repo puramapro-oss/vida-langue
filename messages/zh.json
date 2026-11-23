@@ -107,6 +107,7 @@
     "finish": "结束",
     "voiceFailed": "语音没能开始。文字仍显示在屏幕上。",
     "sessionDone": "本次结束。明天再来，让它沉淀一下。",
-    "startHint": "开始本次，听听 VEDA。"
+    "startHint": "开始本次，听听 VEDA。",
+    "pausedHint": "已暂停。「Démarrer」会继续这一阶段。"
   }
 }

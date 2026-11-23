@@ -145,3 +145,25 @@ export function speakableText(text: string | null | undefined): string | null {
   if (!trimmed || isProviderFailure(trimmed)) return null
   return trimmed
 }
+
+const MAX_SESSION_SECONDS = 7200
+
+/** Confirmed guided time. A stopped clock still counts as one second, never past the cap. */
+export function guidedElapsedSeconds(
+  startedAtMs: number | null,
+  nowMs: number,
+  fallbackSeconds: number,
+): number {
+  const cap = (value: number) => Math.max(1, Math.min(MAX_SESSION_SECONDS, Math.floor(value)))
+  const fallback = Number.isFinite(fallbackSeconds) ? fallbackSeconds : 1
+  if (startedAtMs == null || !Number.isFinite(startedAtMs) || !Number.isFinite(nowMs)) {
+    return cap(fallback)
+  }
+  return cap((nowMs - startedAtMs) / 1000)
+}
+
+/** Pause keeps the delivered phase. A saved run, or one with no phase, starts over. */
+export function guidedStartKind(delivered: boolean, saved: boolean): 'resume' | 'fresh' {
+  if (saved || !delivered) return 'fresh'
+  return 'resume'
+}

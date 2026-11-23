@@ -10,6 +10,8 @@ import {
   accountLanguages,
   confirmedSession,
   formatJourneyCount,
+  guidedElapsedSeconds,
+  guidedStartKind,
   isAbortError,
   knownLanguage,
   speakableText,
@@ -44,10 +46,15 @@ export function useGuidedRun({
   const [running, setRunning] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(durationMin * 60)
   const [completed, setCompleted] = useState(false)
+  const [savePending, setSavePending] = useState(false)
   const startedAtRef = useRef<number | null>(null)
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const finishedRef = useRef(false)
   const deliveredRef = useRef(false)
+  const pausedRef = useRef(false)
+  const postingRef = useRef(false)
+  const saveSeqRef = useRef(0)
+  const saveAbortRef = useRef<AbortController | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const requestRef = useRef(0)
   const speakTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -69,6 +76,8 @@ export function useGuidedRun({
 
   useEffect(() => () => {
     abortRef.current?.abort()
+    saveSeqRef.current += 1
+    saveAbortRef.current?.abort()
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
   }, [])
 
@@ -78,33 +87,47 @@ export function useGuidedRun({
     requestRef.current += 1
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
     setLoading(false)
+    pausedRef.current = true
     if (!deliveredRef.current) {
       setRunning(false)
       stopSpeaking()
       return
     }
-    finishedRef.current = true
+    if (postingRef.current) return
+    postingRef.current = true
+    const saveId = ++saveSeqRef.current
+    saveAbortRef.current?.abort()
+    const saveController = new AbortController()
+    saveAbortRef.current = saveController
     setRunning(false)
     setCompleted(true)
+    setSavePending(false)
     stopSpeaking()
-    const elapsed = startedAtRef.current
-      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
-      : durationMin * 60
+    const elapsed = guidedElapsedSeconds(startedAtRef.current, Date.now(), durationMin * 60)
     try {
       const res = await fetch('/api/sessions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: saveController.signal,
         body: JSON.stringify({ mode, language: target, duration_seconds: elapsed }),
       })
+      if (saveSeqRef.current !== saveId) return
       const payload = await res.json().catch(() => null)
       const saved = res.ok ? confirmedSession(payload) : null
       if (saved) {
+        finishedRef.current = true
+        setSavePending(false)
         toast.success(t('progressSaved', { xp: formatJourneyCount(locale, saved.xp) }))
         return
       }
+      setSavePending(true)
       toast.message(t('progressPending'))
-    } catch {
+    } catch (error) {
+      if (saveSeqRef.current !== saveId || isAbortError(error)) return
+      setSavePending(true)
       toast.message(t('progressPending'))
+    } finally {
+      if (saveSeqRef.current === saveId) postingRef.current = false
     }
   }, [mode, target, durationMin, t, locale])
 
@@ -166,7 +189,7 @@ export function useGuidedRun({
       deliveredRef.current = true
       setContent(text)
       speakTimerRef.current = setTimeout(() => {
-        if (requestRef.current !== requestId) return
+        if (requestRef.current !== requestId || pausedRef.current) return
         speak(text)
       }, 300)
       return true
@@ -181,8 +204,19 @@ export function useGuidedRun({
   }
 
   async function start() {
+    pausedRef.current = false
+    if (guidedStartKind(deliveredRef.current, finishedRef.current) === 'resume') {
+      setRunning(true)
+      if (startedAtRef.current == null) startedAtRef.current = Date.now()
+      speak(content)
+      return
+    }
+    saveAbortRef.current?.abort()
+    saveSeqRef.current += 1
+    postingRef.current = false
     finishedRef.current = false
     deliveredRef.current = false
+    setSavePending(false)
     setRunning(true)
     setCompleted(false)
     setStep(0)
@@ -204,13 +238,19 @@ export function useGuidedRun({
   }
 
   function pause() {
+    pausedRef.current = true
     setRunning(false)
+    if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
     stopSpeaking()
   }
 
   function reset() {
     finishedRef.current = false
     deliveredRef.current = false
+    saveAbortRef.current?.abort()
+    saveSeqRef.current += 1
+    postingRef.current = false
+    setSavePending(false)
     abortRef.current?.abort()
     requestRef.current += 1
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
@@ -236,6 +276,7 @@ export function useGuidedRun({
     loading,
     running,
     completed,
+    savePending,
     secondsLeft,
     start,
     pause,

@@ -107,6 +107,7 @@
     "finish": "Avsluta",
     "voiceFailed": "Rösten kunde inte starta. Texten stannar kvar.",
     "sessionDone": "Sessionen är slut. Kom tillbaka i morgon så att det fastnar.",
-    "startHint": "Starta sessionen för att höra VEDA."
+    "startHint": "Starta sessionen för att höra VEDA.",
+    "pausedHint": "Pausad. ”Démarrer” fortsätter den här fasen."
   }
 }

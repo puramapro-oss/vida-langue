@@ -107,6 +107,7 @@
     "finish": "Voltooien",
     "voiceFailed": "De stem kon niet starten. De tekst blijft zichtbaar.",
     "sessionDone": "Sessie afgerond. Kom morgen terug om het te laten zakken.",
-    "startHint": "Start de sessie om VEDA te horen."
+    "startHint": "Start de sessie om VEDA te horen.",
+    "pausedHint": "Gepauzeerd. „Démarrer” gaat verder met deze fase."
   }
 }

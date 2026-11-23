@@ -107,6 +107,7 @@
     "finish": "끝내기",
     "voiceFailed": "음성을 시작하지 못했습니다. 글은 화면에 남습니다.",
     "sessionDone": "세션이 끝났습니다. 내일 다시 와서 자리 잡히게 하세요.",
-    "startHint": "세션을 시작하면 VEDA의 목소리를 듣습니다."
+    "startHint": "세션을 시작하면 VEDA의 목소리를 듣습니다.",
+    "pausedHint": "일시 중지되었습니다. 「Démarrer」가 이 단계를 이어갑니다."
   }
 }

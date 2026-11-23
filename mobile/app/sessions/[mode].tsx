@@ -14,7 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
-import { guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
+import { guidedElapsedSeconds, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -44,7 +44,10 @@ export default function GuidedSessionScreen() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [progressNote, setProgressNote] = useState<string | null>(null);
   const [startedOnce, setStartedOnce] = useState(false);
+  const [savePending, setSavePending] = useState(false);
+  const [saved, setSaved] = useState(false);
   const progressPosted = useRef(false);
+  const posting = useRef(false);
   const startedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -86,21 +89,27 @@ export default function GuidedSessionScreen() {
   }
 
   function completeSession() {
-    if (progressPosted.current) return;
-    progressPosted.current = true;
+    if (progressPosted.current || posting.current) return;
+    if (startedAtRef.current == null) return;
+    posting.current = true;
+    setSavePending(false);
     setRunning(false);
     Speech.stop();
-    const elapsed = startedAtRef.current
-      ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
-      : 1;
+    const elapsed = guidedElapsedSeconds(startedAtRef.current, Date.now(), 1);
     void logSession({
       mode: mode ?? 'unknown',
       duration_seconds: elapsed,
       language: target,
-    }).then((saved) => {
-      setProgressNote(progressLabel(saved));
+    }).then((row) => {
+      progressPosted.current = true;
+      setSaved(true);
+      setSavePending(false);
+      setProgressNote(progressLabel(row));
     }).catch(() => {
+      setSavePending(true);
       setProgressNote(progressLabel(null));
+    }).finally(() => {
+      posting.current = false;
     });
     Haptics.notificationAsync(
       Haptics.NotificationFeedbackType.Success
@@ -110,8 +119,11 @@ export default function GuidedSessionScreen() {
   async function load() {
     if (!mode || !config) return;
     progressPosted.current = false;
+    posting.current = false;
     startedAtRef.current = null;
     setStartedOnce(false);
+    setSaved(false);
+    setSavePending(false);
     setProgressNote(null);
     setError(null);
     setVoiceError(null);
@@ -164,7 +176,7 @@ export default function GuidedSessionScreen() {
       <Background>
         <SafeAreaView className="flex-1 items-center justify-center">
           <Text className="text-emerald-50">Mode introuvable 🌱</Text>
-          <Pressable onPress={() => router.back()} className="mt-4">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} className="mt-4">
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
         </SafeAreaView>
@@ -182,7 +194,7 @@ export default function GuidedSessionScreen() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 80 }}
         >
-          <Pressable onPress={() => router.back()} className="mt-4 mb-4">
+          <Pressable accessibilityRole="button" onPress={() => router.back()} className="mt-4 mb-4">
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
 
@@ -215,7 +227,7 @@ export default function GuidedSessionScreen() {
                   <Text className="mt-3 text-red-400" accessibilityLiveRegion="assertive">{error}</Text>
                 ) : null}
                 {progressNote ? (
-                  <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
+                  <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
                 ) : null}
               </Card>
             </View>
@@ -230,14 +242,17 @@ export default function GuidedSessionScreen() {
                     {phase?.title}
                   </Text>
                 </View>
-                <Text className="mt-4 text-5xl font-bold text-emerald-50">
+                <Text
+                  accessibilityLabel={`${minutes} minutes ${secs} secondes`}
+                  className="mt-4 text-5xl font-bold text-emerald-50"
+                >
                   {minutes}:{secs.toString().padStart(2, '0')}
                 </Text>
-                <Text className="mt-4 text-base text-emerald-100/90">
+                <Text accessibilityLiveRegion="polite" className="mt-4 text-base text-emerald-100/90">
                   {phase?.text}
                 </Text>
                 {progressNote ? (
-                  <Text className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
+                  <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
                 ) : null}
                 {voiceError ? (
                   <Text className="mt-3 text-sm text-amber-200" accessibilityLiveRegion="polite">{voiceError}</Text>
@@ -261,10 +276,10 @@ export default function GuidedSessionScreen() {
                       onPress={start}
                     />
                   )}
-                  {startedOnce && currentPhase === phases.length - 1 ? (
+                  {startedOnce && currentPhase === phases.length - 1 && !saved ? (
                     <Button
                       testID="guided-finish"
-                      title="Terminer"
+                      title={savePending ? 'Réessayer' : 'Terminer'}
                       onPress={completeSession}
                     />
                   ) : null}

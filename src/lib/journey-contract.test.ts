@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
+  guidedElapsedSeconds,
   guidedPlaybackRate,
+  guidedStartKind,
   isProviderFailure,
   playbackRate,
   shouldRecordProgress,
@@ -57,6 +59,14 @@ describe('confirmed session write', () => {
     expect(knownLanguage(['fr', 'en'], 'fr')).toBe('fr')
     expect(knownLanguage(['fr', 'en'], 'de')).toBeNull()
     expect(knownLanguage(['fr'], '')).toBeNull()
+    expect(guidedStartKind(true, false)).toBe('resume')
+    expect(guidedStartKind(false, false)).toBe('fresh')
+    expect(guidedStartKind(true, true)).toBe('fresh')
+    expect(guidedElapsedSeconds(1_000, 1_400, 90)).toBe(1)
+    expect(guidedElapsedSeconds(null, 5_000, 90)).toBe(90)
+    expect(guidedElapsedSeconds(null, 5_000, 0)).toBe(1)
+    expect(guidedElapsedSeconds(0, 9_000_000, 30)).toBe(7200)
+    expect(guidedElapsedSeconds(5_000, 4_000, 30)).toBe(1)
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {
