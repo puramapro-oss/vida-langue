@@ -14,7 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
-import { guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
+import { acceptGuidedPreparation, guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -54,9 +54,14 @@ export default function GuidedSessionScreen() {
   const elapsedRef = useRef<number | null>(null);
   const sessionSeq = useRef(0);
   const runningRef = useRef(false);
+  const preparingRef = useRef(false);
+  const prepareSeq = useRef(0);
+  const prepareAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     return () => {
+      prepareSeq.current += 1;
+      prepareAbortRef.current?.abort();
       Speech.stop();
     };
   }, []);
@@ -140,23 +145,16 @@ export default function GuidedSessionScreen() {
   }
 
   async function load() {
-    if (loading || !mode || !config) return;
-    sessionSeq.current += 1;
+    if (preparingRef.current || !mode || !config) return;
+    preparingRef.current = true;
+    const runId = ++prepareSeq.current;
+    prepareAbortRef.current?.abort();
+    const controller = new AbortController();
+    prepareAbortRef.current = controller;
     runningRef.current = false;
     Speech.stop();
     setRunning(false);
-    pausedMsRef.current = 0;
-    pauseBeganRef.current = null;
-    elapsedRef.current = null;
-    progressPosted.current = false;
-    posting.current = false;
-    startedAtRef.current = null;
-    setStartedOnce(false);
-    setSaved(false);
-    setSavePending(false);
-    setProgressNote(null);
     setError(null);
-    setVoiceError(null);
     setLoading(true);
     try {
       const steps = mode === 'neuroflow' ? [0, 1, 2] : [0];
@@ -167,7 +165,7 @@ export default function GuidedSessionScreen() {
           language: target,
           nativeLanguage: native,
           step,
-        });
+        }, controller.signal);
         const text = speakableText(res.text);
         if (!text) throw new Error('VEDA n\'a pas pu préparer cette phase.');
         list.push({
@@ -176,14 +174,32 @@ export default function GuidedSessionScreen() {
           duration: Math.max(30, Math.round((config.duration * 60) / steps.length)),
         });
       }
+      if (!acceptGuidedPreparation(runId, prepareSeq.current)) return;
+      sessionSeq.current += 1;
+      pausedMsRef.current = 0;
+      pauseBeganRef.current = null;
+      elapsedRef.current = null;
+      progressPosted.current = false;
+      posting.current = false;
+      startedAtRef.current = null;
+      setStartedOnce(false);
+      setSaved(false);
+      setSavePending(false);
+      setProgressNote(null);
+      setVoiceError(null);
       setPhases(list);
       setCurrentPhase(0);
       setSecondsLeft(list[0].duration);
     } catch (e: unknown) {
+      if (!acceptGuidedPreparation(runId, prepareSeq.current)) return;
+      if (e instanceof Error && e.name === 'AbortError') return;
       const msg = e instanceof Error ? e.message : 'Erreur';
       setError(`Impossible de charger la session : ${msg}`);
     } finally {
-      setLoading(false);
+      if (acceptGuidedPreparation(runId, prepareSeq.current)) {
+        preparingRef.current = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -292,6 +308,9 @@ export default function GuidedSessionScreen() {
                 {progressNote ? (
                   <Text accessibilityLiveRegion="polite" className="mt-3 text-xs text-emerald-200/70">{progressNote}</Text>
                 ) : null}
+                {error ? (
+                  <Text className="mt-3 text-sm text-red-400" accessibilityLiveRegion="assertive">{error}</Text>
+                ) : null}
                 {voiceError ? (
                   <Text className="mt-3 text-sm text-amber-200" accessibilityLiveRegion="polite">{voiceError}</Text>
                 ) : null}
@@ -323,9 +342,10 @@ export default function GuidedSessionScreen() {
                   ) : null}
                   <Button
                     testID="guided-restart"
-                    title="Recharger une autre session"
+                    title={loading ? 'Préparation…' : 'Recharger une autre session'}
                     variant="ghost"
                     onPress={load}
+                    loading={loading}
                   />
                 </View>
               </Card>

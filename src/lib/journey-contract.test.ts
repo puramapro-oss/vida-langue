@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
+  acceptGuidedPreparation,
   guidedElapsedSeconds,
   guidedPausedMs,
   guidedPlaybackRate,
@@ -74,6 +75,10 @@ describe('confirmed session write', () => {
     expect(guidedElapsedSeconds(0, 10_000, 30, 8_000)).toBe(2)
     expect(guidedElapsedSeconds(0, 10_000, 30, 20_000)).toBe(1)
     expect(guidedElapsedSeconds(0, 10_000, 30, Number.NaN)).toBe(10)
+    expect(acceptGuidedPreparation(1, 1)).toBe(true)
+    expect(acceptGuidedPreparation(1, 2)).toBe(false)
+    expect(acceptGuidedPreparation(0, 0)).toBe(false)
+    expect(acceptGuidedPreparation(1.5, 1.5)).toBe(false)
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {

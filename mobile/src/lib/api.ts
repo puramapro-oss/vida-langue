@@ -105,12 +105,15 @@ export async function logSession(input: {
   return saved;
 }
 
-export async function fetchGuidedSession(input: {
-  mode: string;
-  language: string;
-  nativeLanguage?: string;
-  step?: number;
-  topic?: string;
-}): Promise<{ text: string; mode: string; step: number }> {
-  return apiPost('/sessions/guided', input);
+export async function fetchGuidedSession(
+  input: {
+    mode: string;
+    language: string;
+    nativeLanguage?: string;
+    step?: number;
+    topic?: string;
+  },
+  signal?: AbortSignal,
+): Promise<{ text: string; mode: string; step: number }> {
+  return apiPost('/sessions/guided', input, signal);
 }

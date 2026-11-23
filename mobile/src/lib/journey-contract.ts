@@ -176,6 +176,11 @@ export function guidedElapsedSeconds(
   return cap((nowMs - startedAtMs - paused) / 1000)
 }
 
+/** A guided preparation replaces the screen only while its request is still the latest. */
+export function acceptGuidedPreparation(requestId: number, currentId: number): boolean {
+  return Number.isInteger(requestId) && requestId > 0 && requestId === currentId
+}
+
 /** Pause keeps the delivered phase. A saved run, or one with no phase, starts over. */
 export function guidedStartKind(delivered: boolean, saved: boolean): 'resume' | 'fresh' {
   if (saved || !delivered) return 'fresh'

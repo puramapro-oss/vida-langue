@@ -247,3 +247,24 @@ Contrat laissé à X04, sans édition du client réservé : `speakWithElevenLabs
 | Build webpack | NON RELANCÉ — disque 99 % |
 | Clic authentifié, lecteur d’écran réel, débit web | PARTIEL |
 | Fournisseurs, Expo, GitNexus, CI, push | NON TESTÉ |
+
+## Rechargement guidé mobile — 2026-11-23
+
+Parent `3f89f8b7eeab6610359566932f93f9a38611e747`. Claim `.coord/NOVA01-VIDA-LANGUE-RELOAD-20261123.claim`.
+
+Défaut : « Recharger » remettait le score à zéro avant la réponse. Un échec laissait l’ancienne phase affichée mais non sauvée, donc un second `POST /api/sessions`. Deux appuis pouvaient aussi appliquer la préparation la plus lente.
+
+Correction : `acceptGuidedPreparation` n’accepte que la demande encore courante. Le score, l’horloge et les phases ne changent qu’après une préparation parlable. L’échec reste annoncé sur la session affichée. Un second appui est ignoré pendant la préparation. Quitter l’écran annule la demande.
+
+### Preuves
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Le test de contrat couvre une préparation courante, une préparation périmée, zéro et un identifiant non entier.
+- PASS — `npx eslint --max-warnings 0` sur `journey-contract.ts` et son test : exit 0.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- NON RELANCÉ — webpack, clic authentifié, fournisseurs, Expo, lecteur d’écran. Disque déjà à 99 %. Pas de compte de test.
+
+| Sujet | Classe |
+| --- | --- |
+| Rechargement guidé sans second score, tests, tsc, eslint, tsc mobile | PASS |
+| Webpack, clic authentifié, fournisseurs, Expo | NON RELANCÉ |
