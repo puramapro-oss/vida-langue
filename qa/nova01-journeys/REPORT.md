@@ -296,3 +296,29 @@ Corrections :
 | Arrêt de dictée, cibles 44 px, eslint, tsc web, tsc mobile | PASS |
 | Vitest inchangé, webpack | NON RELANCÉ |
 | Navigateur, lecteur d'écran, fournisseurs, Expo, GitNexus, CI, push | NON TESTÉ |
+
+## Coupure audio — 2026-11-30
+
+Parent `4f2065d752178f49fda94bf87ff87ac2e5c51a93`. Claim `.coord/NOVA01-VIDA-LANGUE-COUPURE-20261130.claim`. `elevenlabs-client.ts` non édité. `stopSpeaking()` est seulement appelé.
+
+Défauts : démarrer la dictée laissait la voix de VEDA. Réécouter un message HoloTalk laissait le micro ouvert. Dans le guidé, Réécouter dans les 300 ms suivant une phase était redémarré par la lecture automatique. Le bouton Réécouter de `SessionControls` restait sous 44 px. Le claim X04 courant ne réserve pas ce fichier.
+
+Corrections :
+
+- La dictée appelle `stopSpeaking()` au moment où la capture démarre.
+- Réécouter un message coupe d'abord la dictée.
+- `speak` guidé annule le minuteur de lecture encore en attente.
+- Démarrer, Pause, Phase suivante, Recommencer et Réécouter sont à `min-h-11`, avec anneau de focus. Réécouter a `type="button"`.
+
+### Preuves
+
+- PASS — `npx eslint --max-warnings 0` sur `useGuidedRun.ts`, `SessionControls.tsx`, HoloTalk : exit 0. `useGuidedRun.ts` tient en 300 lignes. HoloTalk en 288.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- NON RELANCÉ — vitest, tsc mobile, webpack. Aucun contrat ni fichier mobile modifié. Disque données 99 % (15 Gi libres).
+- NON TESTÉ — clic navigateur, lecteur d'écran, voix réelle.
+
+| Sujet | Classe |
+| --- | --- |
+| Coupure dictée/voix, minuteur guidé, 44 px, eslint, tsc web | PASS |
+| Vitest, tsc mobile, webpack | NON RELANCÉ |
+| Navigateur, lecteur d'écran, voix réelle | NON TESTÉ |

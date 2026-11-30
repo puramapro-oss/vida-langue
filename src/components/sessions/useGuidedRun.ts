@@ -159,11 +159,11 @@ export function useGuidedRun({
   }, [running, finish])
 
   function speak(text: string) {
+    if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
+    speakTimerRef.current = null
     const clean = speakableText(text)
     if (!clean) return
-    void speakWithElevenLabs(clean, phaseLangRef.current).catch(() => {
-      toast.message(t('voiceFailed'))
-    })
+    void speakWithElevenLabs(clean, phaseLangRef.current).catch(() => toast.message(t('voiceFailed')))
   }
 
   async function generate(nextStep: number): Promise<boolean> {

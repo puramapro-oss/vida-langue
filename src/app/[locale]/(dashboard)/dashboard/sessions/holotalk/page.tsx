@@ -10,6 +10,7 @@ import { LEARNING_LANGUAGES, APP_NAME } from '@/lib/constants'
 import AIDisclosure from '@/lib/legal/components/AIDisclosure'
 import JourneyNotices from '@/components/sessions/JourneyNotices'
 import { useHoloJourney } from '@/components/sessions/useHoloJourney'
+import { stopSpeaking } from '@/lib/elevenlabs-client'
 import { readingDirection, speechLocale } from '@/lib/journey-continuity'
 
 const PERSONAS = [
@@ -98,6 +99,7 @@ export default function HoloTalkPage() {
       }
     }
     try {
+      stopSpeaking()
       rec.start()
       setListening(true)
     } catch {
@@ -224,7 +226,7 @@ export default function HoloTalkPage() {
                   {message.role === 'assistant' && message.content && (
                     <button
                       type="button"
-                      onClick={() => journey.speak(message.content)}
+                      onClick={() => { stopVoiceInput(); journey.speak(message.content) }}
                       className="absolute -right-2 -top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-violet-400/30 bg-zinc-900 text-violet-300 hover:bg-violet-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
                       aria-label="Réécouter"
                     >
