@@ -17,7 +17,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
 import { logSession, progressLabel } from '@/lib/api';
-import { mayStartSpeech, readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
+import { beginSingleAttempt, mayStartSpeech, readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
 import { loadHoloDraft, saveHoloDraft, type HoloMessage } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 import { supabase } from '@/lib/supabase';
@@ -96,6 +96,7 @@ export default function Holotalk() {
   const [ready, setReady] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const attemptRef = useRef(false);
   const aliveRef = useRef(true);
   const messages = threads[persona.id] ?? [];
 
@@ -137,6 +138,7 @@ export default function Holotalk() {
   async function send() {
     const trimmed = input.trim();
     if (!trimmed || busy || !ready) return;
+    if (!beginSingleAttempt(attemptRef)) return;
     Speech.stop();
     setInput('');
     setError(null);
@@ -213,12 +215,16 @@ export default function Holotalk() {
       remember(optimistic);
       setError(readableFailure(e, 'Impossible de répondre pour le moment. Réessaie.'));
     } finally {
-      if (abortRef.current === controller) setBusy(false);
+      if (abortRef.current === controller) {
+        attemptRef.current = false;
+        setBusy(false);
+      }
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);
     }
   }
 
   function cancel() {
+    attemptRef.current = false;
     abortRef.current?.abort();
     abortRef.current = null;
     Speech.stop();

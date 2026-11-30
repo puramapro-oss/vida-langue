@@ -4,6 +4,8 @@ import {
   confirmedSession,
   acceptGuidedPreparation,
   guidedScoreMode,
+  acceptVoiceTranscript,
+  beginSingleAttempt,
   mayStartSpeech,
   guidedElapsedSeconds,
   guidedPausedMs,
@@ -102,6 +104,14 @@ describe('confirmed session write', () => {
     expect(guidedScoreMode('neuroflow', 'sleep')).toBeNull()
     expect(guidedScoreMode('', 'sleep')).toBeNull()
     expect(guidedScoreMode(null, 'sleep')).toBeNull()
+    expect(acceptVoiceTranscript(3, 3)).toBe(true)
+    expect(acceptVoiceTranscript(3, 4)).toBe(false)
+    expect(acceptVoiceTranscript(0, 0)).toBe(false)
+    const attempt = { current: false }
+    expect(beginSingleAttempt(attempt)).toBe(true)
+    expect(beginSingleAttempt(attempt)).toBe(false)
+    attempt.current = false
+    expect(beginSingleAttempt(attempt)).toBe(true)
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {

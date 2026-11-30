@@ -15,7 +15,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
-import { mayStartSpeech, readableFailure, shouldRecordProgress, speakableText } from '@/lib/journey-contract';
+import { beginSingleAttempt, mayStartSpeech, readableFailure, shouldRecordProgress, speakableText } from '@/lib/journey-contract';
 import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 
@@ -39,6 +39,7 @@ export default function NatifInstinct() {
   const [resumed, setResumed] = useState(false);
   const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const attemptRef = useRef(false);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -74,6 +75,7 @@ export default function NatifInstinct() {
   }, []);
 
   function cancel() {
+    attemptRef.current = false;
     abortRef.current?.abort();
     abortRef.current = null;
     Speech.stop();
@@ -87,6 +89,7 @@ export default function NatifInstinct() {
       setError('Tape une phrase à décomposer 🌱');
       return;
     }
+    if (!beginSingleAttempt(attemptRef)) return;
     Speech.stop();
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -123,7 +126,10 @@ export default function NatifInstinct() {
       if (e instanceof Error && e.name === 'AbortError') return;
       setError(readableFailure(e, 'Impossible de décomposer pour le moment. Réessaie.'));
     } finally {
-      if (abortRef.current === controller) setLoading(false);
+      if (abortRef.current === controller) {
+        attemptRef.current = false;
+        setLoading(false);
+      }
     }
   }
 

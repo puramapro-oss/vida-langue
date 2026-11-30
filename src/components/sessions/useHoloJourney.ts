@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
-import { boundedNotice } from '@/lib/journey-contract'
+import { beginSingleAttempt, boundedNotice } from '@/lib/journey-contract'
 import {
   accountLanguages,
   confirmedSession,
@@ -53,6 +53,7 @@ export function useHoloJourney() {
   const [progressNote, setProgressNote] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const attemptRef = useRef(false)
   const booted = useRef(false)
   const messages = threads[persona] ?? EMPTY_MESSAGES
 
@@ -127,6 +128,7 @@ export function useHoloJourney() {
     const resend = !typed && last?.role === 'user'
     const text = typed || (resend ? last.content : '')
     if (!text || streaming) return
+    if (!beginSingleAttempt(attemptRef)) return
     stopSpeaking()
     const history = resend ? current.slice(0, -1) : current
     const sent = [...history, { role: 'user' as const, content: text }]
@@ -178,12 +180,16 @@ export function useHoloJourney() {
       updateThread(personaId, sent)
       setError(t('offline'))
     } finally {
-      if (abortRef.current === controller) setStreaming(false)
+      if (abortRef.current === controller) {
+        attemptRef.current = false
+        setStreaming(false)
+      }
     }
   }
 
   function cancel() {
-    if (!streaming) return
+    if (!streaming && !attemptRef.current) return
+    attemptRef.current = false
     abortRef.current?.abort()
     abortRef.current = null
     stopSpeaking()
@@ -200,6 +206,7 @@ export function useHoloJourney() {
   }
 
   function clear() {
+    attemptRef.current = false
     abortRef.current?.abort()
     abortRef.current = null
     stopSpeaking()

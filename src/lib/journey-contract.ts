@@ -186,6 +186,18 @@ export function mayStartSpeech(screenAlive: boolean, requestCurrent: boolean): b
   return screenAlive === true && requestCurrent === true
 }
 
+/** A late dictation result is kept only for the capture the screen still accepts. */
+export function acceptVoiceTranscript(resultGeneration: number, activeGeneration: number): boolean {
+  return acceptGuidedPreparation(resultGeneration, activeGeneration)
+}
+
+/** The first caller owns the attempt. A second caller, while it stays open, does not. */
+export function beginSingleAttempt(open: { current: boolean }): boolean {
+  if (open.current === true) return false
+  open.current = true
+  return true
+}
+
 /** A finished guided run is scored as the mode that was prepared, never the screen now showing. */
 export function guidedScoreMode(
   preparedMode: string | null | undefined,

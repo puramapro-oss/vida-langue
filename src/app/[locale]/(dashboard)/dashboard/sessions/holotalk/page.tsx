@@ -12,7 +12,7 @@ import JourneyNotices from '@/components/sessions/JourneyNotices'
 import { useHoloJourney } from '@/components/sessions/useHoloJourney'
 import { stopSpeaking } from '@/lib/elevenlabs-client'
 import { readingDirection, speechLocale } from '@/lib/journey-continuity'
-import { voiceCaptureOutcome } from '@/lib/journey-contract'
+import { acceptVoiceTranscript, voiceCaptureOutcome } from '@/lib/journey-contract'
 
 const PERSONAS = [
   { id: 'vendor', name: 'Vendeur de marché', emoji: '🥭', desc: 'Chaleureux, négocie, plaisante.' },
@@ -46,6 +46,7 @@ export default function HoloTalkPage() {
   const journey = useHoloJourney()
   const scrollRef = useRef<HTMLDivElement>(null)
   const captureRef = useRef<VoiceCapture | null>(null)
+  const captureGen = useRef(0)
   const [listening, setListening] = useState(false)
 
   useEffect(() => {
@@ -54,12 +55,14 @@ export default function HoloTalkPage() {
   }, [journey.messages])
 
   useEffect(() => () => {
+    captureGen.current += 1
     const current = captureRef.current
     captureRef.current = null
     stopCapture(current)
   }, [])
 
-  function stopVoiceInput() {
+  function stopVoiceInput(keepTranscript = false) {
+    if (!keepTranscript) captureGen.current += 1
     const current = captureRef.current
     captureRef.current = null
     setListening(false)
@@ -69,7 +72,7 @@ export default function HoloTalkPage() {
   function startVoiceInput() {
     if (journey.streaming) return
     if (captureRef.current) {
-      stopVoiceInput()
+      stopVoiceInput(true)
       return
     }
     if (typeof window === 'undefined') return
@@ -79,11 +82,13 @@ export default function HoloTalkPage() {
       toast.message(journey.voiceUnavailable)
       return
     }
+    const generation = ++captureGen.current
     const rec = new Recognition()
     captureRef.current = rec
     rec.lang = speechLocale(journey.target)
     rec.interimResults = false
     rec.onresult = (event) => {
+      if (!acceptVoiceTranscript(generation, captureGen.current)) return
       const transcript = event.results[0]?.[0]?.transcript ?? ''
       if (transcript) journey.setInput(transcript)
     }
@@ -106,6 +111,7 @@ export default function HoloTalkPage() {
       rec.start()
       setListening(true)
     } catch {
+      captureGen.current += 1
       captureRef.current = null
       setListening(false)
       toast.error(journey.voiceMissed)
@@ -152,6 +158,7 @@ export default function HoloTalkPage() {
             key={item.id}
             type="button"
             onClick={() => {
+              stopVoiceInput()
               if (journey.streaming) journey.cancel()
               journey.setPersona(item.id)
             }}
@@ -185,7 +192,10 @@ export default function HoloTalkPage() {
         </select>
         <select
           value={journey.target}
-          onChange={(event) => journey.setTarget(event.target.value)}
+          onChange={(event) => {
+            stopVoiceInput()
+            journey.setTarget(event.target.value)
+          }}
           className="min-h-11 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-violet-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           aria-label="Langue à pratiquer"
           data-testid="holo-target"

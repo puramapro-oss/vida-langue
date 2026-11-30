@@ -391,3 +391,29 @@ Code `724c74ffe331a26a335208dfc7a7d8da9d5dcea9`. Branche locale `nova01/vida-lan
 Destination autorisée et disponible : `origin` branche `nova01/vida-langue-journeys-pr`. Pas de force, `main` non modifié. Pull request : https://github.com/puramapro-oss/vida-langue/pull/1
 
 Le hash de la sauvegarde Hetzner est écrit dans le claim après ce commit, pour ne pas changer le SHA archivé.
+
+## Dictée tardive et double envoi — 2026-11-30
+
+Parent `a45e31ded522e8e2cdd7769723a502f176b1a216`. Claim `.coord/NOVA01-VIDA-LANGUE-DICTEE-20261130.claim`. `elevenlabs-client.ts` non édité.
+
+Défauts reproduits dans le code avant correction :
+
+- `onresult` écrivait le transcript même après envoi, effacement, annulation, réécoute, changement de persona ou de langue cible, et démontage. Seul l'arrêt voulu du micro doit garder la phrase.
+- HoloTalk web, Natif Instinct web, HoloTalk mobile et Natif Instinct mobile lisaient `streaming` ou `loading` ou `busy` avant le rendu. Un second appel synchrone ouvrait une deuxième requête et une deuxième progression. `beginSingleAttempt` sur un drapeau synchrone : le second appel reçoit `false`.
+
+### Preuves
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Le contrat garde la génération 3 contre 3, refuse 3 contre 4, et n'ouvre qu'une tentative tant que le drapeau reste vrai.
+- PASS — `npx eslint --max-warnings 0` sur le contrat, son test, HoloTalk, `useHoloJourney.ts`, `usePhoneticJourney.ts` : exit 0.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0. `cmp` des deux `journey-contract.ts` : identiques.
+- NON RELANCÉ — webpack et navigateur. Disque données 100 %, environ 1,6 Gio libre. `DISK_PRESSURE`.
+- NON TESTÉ — clic authentifié, lecteur d'écran, voix réelle, Expo, GitNexus. Pas de `gitnexus analyze`.
+- BLOQUÉ — lecture ElevenLabs qui démarre après un `stopSpeaking()` pendant le transfert. Fichier réservé X04. Débit web dans ce client.
+
+| Sujet | Classe |
+| --- | --- |
+| Dictée abandonnée ignorée, un seul envoi ouvert, tests, eslint, tsc web, tsc mobile | PASS |
+| Webpack, navigateur | NON RELANCÉ — disque plein |
+| TTS tardif ElevenLabs, débit web | BLOQUÉ — client X04 |
+| Clic authentifié, voix réelle, Expo, GitNexus | NON TESTÉ |

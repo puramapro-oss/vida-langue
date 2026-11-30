@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
-import { boundedNotice } from '@/lib/journey-contract'
+import { beginSingleAttempt, boundedNotice } from '@/lib/journey-contract'
 import {
   accountLanguages,
   confirmedSession,
@@ -75,6 +75,7 @@ export function usePhoneticJourney() {
   const [progressNote, setProgressNote] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const attemptRef = useRef(false)
   const requestRef = useRef(0)
   const booted = useRef(false)
 
@@ -121,6 +122,7 @@ export function usePhoneticJourney() {
     event?.preventDefault()
     const text = phrase.trim()
     if (!text || loading) return
+    if (!beginSingleAttempt(attemptRef)) return
     stopSpeaking()
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -150,7 +152,10 @@ export function usePhoneticJourney() {
       if (isAbortError(err) || requestRef.current !== requestId) return
       setError(t('offline'))
     } finally {
-      if (requestRef.current === requestId) setLoading(false)
+      if (requestRef.current === requestId) {
+        attemptRef.current = false
+        setLoading(false)
+      }
     }
   }
 
@@ -176,7 +181,8 @@ export function usePhoneticJourney() {
   }
 
   function cancel() {
-    if (!loading) return
+    if (!loading && !attemptRef.current) return
+    attemptRef.current = false
     abortRef.current?.abort()
     requestRef.current += 1
     stopSpeaking()
@@ -186,6 +192,7 @@ export function usePhoneticJourney() {
   }
 
   function clear() {
+    attemptRef.current = false
     abortRef.current?.abort()
     requestRef.current += 1
     stopSpeaking()
