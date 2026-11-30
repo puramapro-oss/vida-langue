@@ -229,7 +229,7 @@ export default function Holotalk() {
           style={{ flex: 1 }}
         >
           <View className="px-5 pt-4">
-            <Pressable onPress={() => router.back()} className="mb-3">
+            <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} className="mb-3 justify-center" style={{ minHeight: 44 }}>
               <Text className="text-emerald-300">← Retour</Text>
             </Pressable>
             <Text className="text-2xl font-bold text-emerald-50">🎭 Holotalk</Text>
@@ -263,7 +263,10 @@ export default function Holotalk() {
                       Haptics.selectionAsync().catch(() => {});
                     }}
                     testID={`holotalk-persona-${p.id}`}
-                    className={`rounded-full border px-4 py-2 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`items-center justify-center rounded-full border px-4 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    style={{ minHeight: 44 }}
                   >
                     <Text
                       className={

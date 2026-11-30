@@ -268,3 +268,31 @@ Correction : `acceptGuidedPreparation` n’accepte que la demande encore courant
 | --- | --- |
 | Rechargement guidé sans second score, tests, tsc, eslint, tsc mobile | PASS |
 | Webpack, clic authentifié, fournisseurs, Expo | NON RELANCÉ |
+
+## Dictée et cibles 44 px — 2026-11-30
+
+Parent `f64b9f4637d0c562d47fe06823c1da1a1bfcbeff`. Claim `.coord/NOVA01-VIDA-LANGUE-CAPTURE-20261130.claim`.
+
+Défauts : une seconde dictée HoloTalk empilait un recognizer. Envoyer, Réessayer, effacer ou quitter laissait la capture. L'erreur « VEDA n'a pas capté ta voix. » partait aussi sur un arrêt voulu. La page dupliquait la carte de locales. Plusieurs contrôles web et mobiles des parcours restaient sous 44 px ou sans anneau de focus. Le bouton Réécouter d'un message HoloTalk disparaissait au survol desktop.
+
+Corrections :
+
+- Second appui, envoi, Réessayer, effacement, annulation et démontage arrêtent la capture en cours. Le toast d'échec ne part que si cette capture est encore la capture active.
+- La langue de dictée vient de `speechLocale`. La carte locale de la page est retirée.
+- Web : retour, selects, chips, onglets, micro, envoi, annulation, Réessayer et lien compte à `min-h-11` avec anneau de focus. Réécouter reste visible.
+- Mobile Natif Instinct, HoloTalk et retour guidé : `minHeight` 44 et rôle bouton. `SessionControls` et `elevenlabs-client.ts` non édités. Le `Button` global n'est pas changé.
+
+### Preuves
+
+- PASS — `npx eslint --max-warnings 0` sur HoloTalk, Natif Instinct, `JourneyNotices.tsx`, `SessionSetup.tsx` : exit 0. HoloTalk tient en 286 lignes.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- NON RELANCÉ — vitest 23/23 du parent `f64b9f4`. Aucun contrat modifié.
+- NON RELANCÉ — `npx next build --webpack`. Disque données 99 % (16 Gi libres).
+- NON TESTÉ — `SpeechRecognition` dans un navigateur, clic authentifié, lecteur d'écran réel, ElevenLabs, Claude, Supabase, Expo, GitNexus, CI, push.
+
+| Sujet | Classe |
+| --- | --- |
+| Arrêt de dictée, cibles 44 px, eslint, tsc web, tsc mobile | PASS |
+| Vitest inchangé, webpack | NON RELANCÉ |
+| Navigateur, lecteur d'écran, fournisseurs, Expo, GitNexus, CI, push | NON TESTÉ |

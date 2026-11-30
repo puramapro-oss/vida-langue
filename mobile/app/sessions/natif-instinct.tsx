@@ -135,7 +135,7 @@ export default function NatifInstinct() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
         >
-          <Pressable onPress={() => router.back()} className="mt-4 mb-4">
+          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} className="mt-4 mb-4 justify-center" style={{ minHeight: 44 }}>
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
 
@@ -165,7 +165,10 @@ export default function NatifInstinct() {
                       Haptics.selectionAsync().catch(() => {});
                     }}
                     testID={`lang-${lang.code}`}
-                    className={`rounded-full border px-4 py-2 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`items-center justify-center rounded-full border px-4 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    style={{ minHeight: 44 }}
                   >
                     <Text
                       className={
@@ -227,8 +230,10 @@ export default function NatifInstinct() {
                     </Text>
                     <Pressable
                       onPress={() => speak(layer.original)}
+                      accessibilityRole="button"
                       accessibilityLabel="Écouter"
-                      className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1"
+                      className="items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3"
+                      style={{ minHeight: 44 }}
                       testID={`natif-speak-${i}`}
                     >
                       <Text className="text-xs text-emerald-200">▶ Écouter</Text>
@@ -258,7 +263,13 @@ export default function NatifInstinct() {
                           <Text className="text-base font-semibold text-emerald-100">
                             {w.word}
                           </Text>
-                          <Pressable onPress={() => speak(w.word)}>
+                          <Pressable
+                            onPress={() => speak(w.word)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Écouter"
+                            className="items-center justify-center"
+                            style={{ minHeight: 44, minWidth: 44 }}
+                          >
                             <Text className="text-xs text-emerald-300">▶</Text>
                           </Pressable>
                         </View>

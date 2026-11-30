@@ -230,7 +230,7 @@ export default function GuidedSessionScreen() {
       <Background>
         <SafeAreaView className="flex-1 items-center justify-center">
           <Text className="text-emerald-50">Mode introuvable 🌱</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.back()} className="mt-4">
+          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} className="mt-4 justify-center" style={{ minHeight: 44 }}>
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
         </SafeAreaView>
@@ -248,7 +248,7 @@ export default function GuidedSessionScreen() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 80 }}
         >
-          <Pressable accessibilityRole="button" onPress={() => router.back()} className="mt-4 mb-4">
+          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} className="mt-4 mb-4 justify-center" style={{ minHeight: 44 }}>
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
 

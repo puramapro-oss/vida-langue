@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Send, Volume2, Mic, Loader2, Sparkles } from 'lucide-react'
@@ -10,7 +10,7 @@ import { LEARNING_LANGUAGES, APP_NAME } from '@/lib/constants'
 import AIDisclosure from '@/lib/legal/components/AIDisclosure'
 import JourneyNotices from '@/components/sessions/JourneyNotices'
 import { useHoloJourney } from '@/components/sessions/useHoloJourney'
-import { readingDirection } from '@/lib/journey-continuity'
+import { readingDirection, speechLocale } from '@/lib/journey-continuity'
 
 const PERSONAS = [
   { id: 'vendor', name: 'Vendeur de marché', emoji: '🥭', desc: 'Chaleureux, négocie, plaisante.' },
@@ -21,45 +21,90 @@ const PERSONAS = [
   { id: 'flirt', name: 'Premier rendez-vous', emoji: '💘', desc: 'Sympa, écoute, taquine.' },
 ] as const
 
-const LOCALE_MAP: Record<string, string> = {
-  en: 'en-US', es: 'es-ES', it: 'it-IT', de: 'de-DE', pt: 'pt-PT',
-  ja: 'ja-JP', zh: 'zh-CN', ko: 'ko-KR', ar: 'ar-SA', ru: 'ru-RU',
-  hi: 'hi-IN', tr: 'tr-TR', nl: 'nl-NL', pl: 'pl-PL', sv: 'sv-SE', fr: 'fr-FR',
+type VoiceCapture = {
+  lang: string
+  interimResults: boolean
+  onresult: ((event: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+
+function stopCapture(current: VoiceCapture | null) {
+  if (!current) return
+  try {
+    current.stop()
+  } catch {
+    // The browser already closed this capture.
+  }
 }
 
 export default function HoloTalkPage() {
   const journey = useHoloJourney()
   const scrollRef = useRef<HTMLDivElement>(null)
+  const captureRef = useRef<VoiceCapture | null>(null)
+  const [listening, setListening] = useState(false)
 
   useEffect(() => {
     const node = scrollRef.current
     node?.scrollTo({ top: node.scrollHeight, behavior: 'smooth' })
   }, [journey.messages])
 
+  useEffect(() => () => {
+    const current = captureRef.current
+    captureRef.current = null
+    stopCapture(current)
+  }, [])
+
+  function stopVoiceInput() {
+    const current = captureRef.current
+    captureRef.current = null
+    setListening(false)
+    stopCapture(current)
+  }
+
   function startVoiceInput() {
-    if (typeof window === 'undefined') return
-    type SRCtor = new () => {
-      lang: string
-      interimResults: boolean
-      onresult: ((event: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null
-      onerror: (() => void) | null
-      start: () => void
+    if (journey.streaming) return
+    if (captureRef.current) {
+      stopVoiceInput()
+      return
     }
-    const host = window as unknown as { SpeechRecognition?: SRCtor; webkitSpeechRecognition?: SRCtor }
+    if (typeof window === 'undefined') return
+    const host = window as unknown as { SpeechRecognition?: new () => VoiceCapture; webkitSpeechRecognition?: new () => VoiceCapture }
     const Recognition = host.SpeechRecognition ?? host.webkitSpeechRecognition
     if (!Recognition) {
       toast.message('Reconnaissance vocale non disponible sur ce navigateur.')
       return
     }
     const rec = new Recognition()
-    rec.lang = LOCALE_MAP[journey.target] ?? 'en-US'
+    captureRef.current = rec
+    rec.lang = speechLocale(journey.target)
     rec.interimResults = false
     rec.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript ?? ''
       if (transcript) journey.setInput(transcript)
     }
-    rec.onerror = () => toast.error('VEDA n\'a pas capté ta voix.')
-    rec.start()
+    rec.onerror = () => {
+      if (captureRef.current !== rec) return
+      captureRef.current = null
+      setListening(false)
+      toast.error('VEDA n\'a pas capté ta voix.')
+    }
+    rec.onend = () => {
+      if (captureRef.current === rec) {
+        captureRef.current = null
+        setListening(false)
+      }
+    }
+    try {
+      rec.start()
+      setListening(true)
+    } catch {
+      captureRef.current = null
+      setListening(false)
+      toast.error('VEDA n\'a pas capté ta voix.')
+    }
   }
 
   return (
@@ -67,11 +112,11 @@ export default function HoloTalkPage() {
       <div className="flex items-center justify-between gap-3">
         <Link
           href={journey.sessionsHref}
-          className="inline-flex items-center gap-1 text-sm text-[var(--text-muted)] hover:text-violet-300"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-muted)] hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <ArrowLeft className="h-4 w-4" /> {journey.backLabel}
         </Link>
-        <button type="button" onClick={journey.clear} className="text-xs text-[var(--text-muted)] hover:text-violet-200" data-testid="holo-clear">
+        <button type="button" onClick={() => { stopVoiceInput(); journey.clear() }} className="inline-flex min-h-11 items-center text-xs text-[var(--text-muted)] hover:text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" data-testid="holo-clear">
           {journey.clearLabel}
         </button>
       </div>
@@ -88,7 +133,7 @@ export default function HoloTalkPage() {
       <JourneyNotices
         error={journey.error}
         retryLabel={journey.retryLabel}
-        onRetry={journey.retry}
+        onRetry={() => { stopVoiceInput(); journey.retry() }}
         resumedLabel={journey.resumedLabel}
         cancelledLabel={journey.cancelledLabel}
         progressNote={journey.progressNote}
@@ -106,7 +151,7 @@ export default function HoloTalkPage() {
               journey.setPersona(item.id)
             }}
             aria-pressed={journey.persona === item.id}
-            className={`min-w-0 rounded-2xl border p-2.5 text-left transition-all ${
+            className={`min-h-11 min-w-0 rounded-2xl border p-2.5 text-left transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
               journey.persona === item.id
                 ? 'border-violet-400/60 bg-violet-500/15 text-violet-100'
                 : 'border-white/10 bg-white/[0.03] hover:border-white/20'
@@ -123,7 +168,7 @@ export default function HoloTalkPage() {
         <select
           value={journey.native}
           onChange={(event) => journey.setNative(event.target.value)}
-          className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-violet-400 focus:outline-none"
+          className="min-h-11 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-violet-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           aria-label="Langue maternelle"
           data-testid="holo-native"
         >
@@ -136,7 +181,7 @@ export default function HoloTalkPage() {
         <select
           value={journey.target}
           onChange={(event) => journey.setTarget(event.target.value)}
-          className="min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-violet-400 focus:outline-none"
+          className="min-h-11 min-w-0 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-violet-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           aria-label="Langue à pratiquer"
           data-testid="holo-target"
         >
@@ -180,7 +225,7 @@ export default function HoloTalkPage() {
                     <button
                       type="button"
                       onClick={() => journey.speak(message.content)}
-                      className="absolute -right-2 -top-2 rounded-full border border-violet-400/30 bg-zinc-900 p-1.5 text-violet-300 opacity-100 transition-opacity hover:bg-violet-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                      className="absolute -right-2 -top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-violet-400/30 bg-zinc-900 text-violet-300 hover:bg-violet-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
                       aria-label="Réécouter"
                     >
                       <Volume2 className="h-3 w-3" />
@@ -192,12 +237,14 @@ export default function HoloTalkPage() {
           </AnimatePresence>
         </div>
 
-        <form onSubmit={journey.send} className="flex items-center gap-2 border-t border-white/5 p-3">
+        <form onSubmit={(event) => { stopVoiceInput(); journey.send(event) }} className="flex items-center gap-2 border-t border-white/5 p-3">
           <button
             type="button"
             onClick={startVoiceInput}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-violet-300 hover:bg-violet-500/15"
+            disabled={journey.streaming}
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-violet-300 hover:bg-violet-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
             aria-label="Parler"
+            aria-pressed={listening}
             data-testid="voice-input"
           >
             <Mic className="h-4 w-4" />
@@ -209,14 +256,14 @@ export default function HoloTalkPage() {
             placeholder="Tape ou clique sur le micro…"
             disabled={journey.streaming}
             dir={readingDirection(journey.target)}
-            className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm focus:border-violet-400 focus:outline-none disabled:opacity-50"
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm focus:border-violet-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
             data-testid="holo-input"
           />
           {journey.streaming ? (
             <button
               type="button"
-              onClick={journey.cancel}
-              className="flex h-10 shrink-0 items-center justify-center rounded-xl border border-white/15 px-3 text-xs text-violet-100"
+              onClick={() => { stopVoiceInput(); journey.cancel() }}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-white/15 px-3 text-xs text-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               data-testid="holo-cancel"
             >
               {journey.cancelLabel}
@@ -225,7 +272,7 @@ export default function HoloTalkPage() {
             <button
               type="submit"
               disabled={!journey.input.trim()}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white disabled:opacity-50"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
               aria-label="Envoyer"
               data-testid="holo-send"
             >

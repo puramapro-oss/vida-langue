@@ -34,7 +34,7 @@ export default function JourneyNotices({
       )}
       {accountLabel && accountHref && (
         <p className="text-sm text-[var(--text-secondary)]">
-          <Link href={accountHref} className="underline decoration-white/20 underline-offset-2 hover:text-emerald-300">
+          <Link href={accountHref} className="inline-flex min-h-11 items-center underline decoration-white/20 underline-offset-2 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             {accountLabel}
           </Link>
         </p>
@@ -55,7 +55,7 @@ export default function JourneyNotices({
             <button
               type="button"
               onClick={onRetry}
-              className="shrink-0 rounded-xl border border-rose-300/30 px-3 py-1.5 text-xs font-medium hover:bg-rose-500/20"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-rose-300/30 px-4 text-sm font-medium hover:bg-rose-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {retryLabel}
             </button>

@@ -24,7 +24,7 @@ export default function NatifInstinctPage() {
     <div className="mx-auto max-w-4xl space-y-6" data-testid="natif-instinct">
       <Link
         href={journey.sessionsHref}
-        className="inline-flex items-center gap-1 text-sm text-[var(--text-muted)] hover:text-emerald-300"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-[var(--text-muted)] hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       >
         <ArrowLeft className="h-4 w-4" /> {journey.backLabel}
       </Link>
@@ -63,7 +63,7 @@ export default function NatifInstinctPage() {
                 id="native-select"
                 value={journey.native}
                 onChange={(event) => journey.setNative(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 data-testid="native-select"
               >
                 {LEARNING_LANGUAGES.map((language) => (
@@ -81,7 +81,7 @@ export default function NatifInstinctPage() {
                 id="target-select"
                 value={journey.target}
                 onChange={(event) => journey.setTarget(event.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 data-testid="target-select"
               >
                 {LEARNING_LANGUAGES.map((language) => (
@@ -105,7 +105,7 @@ export default function NatifInstinctPage() {
               maxLength={500}
               rows={3}
               dir={readingDirection(journey.target)}
-              className="w-full break-words rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base focus:border-emerald-400 focus:outline-none resize-none"
+              className="min-h-11 w-full resize-none break-words rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-base focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               data-testid="phrase-input"
             />
             <div className="mt-1 flex items-center justify-between gap-3">
@@ -115,7 +115,7 @@ export default function NatifInstinctPage() {
                     key={sample}
                     type="button"
                     onClick={() => journey.setPhrase(sample)}
-                    className="max-w-full break-words rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-[var(--text-secondary)] hover:border-emerald-400/40 hover:text-emerald-300"
+                    className="inline-flex min-h-11 max-w-full items-center break-words rounded-full border border-white/10 bg-white/5 px-3 text-xs text-[var(--text-secondary)] hover:border-emerald-400/40 hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                     data-testid={`sample-${sample}`}
                   >
                     {sample}
@@ -134,16 +134,16 @@ export default function NatifInstinctPage() {
               disabled={journey.loading || !journey.phrase.trim()}
               loading={journey.loading}
               data-testid="submit-phrase"
-              className="min-w-0 flex-1 !bg-gradient-to-r !from-emerald-500 !to-emerald-600 !text-white"
+              className="min-h-11 min-w-0 flex-1 !bg-gradient-to-r !from-emerald-500 !to-emerald-600 !text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               {journey.loading ? journey.loadingLabel : 'Graver dans mon cerveau'}
             </Button>
             {journey.loading && (
-              <Button type="button" onClick={journey.cancel} data-testid="cancel-phrase" className="shrink-0">
+              <Button type="button" onClick={journey.cancel} data-testid="cancel-phrase" className="min-h-11 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                 {journey.cancelLabel}
               </Button>
             )}
-            <Button type="button" onClick={journey.clear} data-testid="clear-phrase" className="shrink-0">
+            <Button type="button" onClick={journey.clear} data-testid="clear-phrase" className="min-h-11 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
               {journey.clearLabel}
             </Button>
           </div>
@@ -169,7 +169,7 @@ export default function NatifInstinctPage() {
                   role="tab"
                   aria-selected={journey.activeLayer === index}
                   onClick={() => journey.setActiveLayer(index as 0 | 1 | 2)}
-                  className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                  className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-xs font-medium transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                     journey.activeLayer === index
                       ? 'bg-emerald-500 text-white shadow-[0_0_20px_rgba(16,185,129,0.4)]'
                       : 'border border-white/10 bg-white/5 text-[var(--text-secondary)] hover:border-emerald-400/40'
@@ -196,7 +196,7 @@ export default function NatifInstinctPage() {
                       <button
                         type="button"
                         onClick={() => journey.speak(journey.result?.layers?.[journey.activeLayer]?.original ?? '', journey.target)}
-                        className="shrink-0 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-2 text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+                        className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
                         aria-label="Écouter"
                         data-testid="speak-original"
                       >
