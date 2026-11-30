@@ -18,12 +18,12 @@ export default function CookieBanner() {
   }, [])
 
   const accept = () => {
-    localStorage.setItem('vida_cookie_consent', 'accepted')
+    try { localStorage.setItem('vida_cookie_consent', 'accepted') } catch { /* stockage refusé (navigation privée, quota 0, verrouillage iOS) : ne jamais bloquer l'UI */ }
     setShow(false)
   }
 
   const decline = () => {
-    localStorage.setItem('vida_cookie_consent', 'declined')
+    try { localStorage.setItem('vida_cookie_consent', 'declined') } catch { /* stockage refusé (navigation privée, quota 0, verrouillage iOS) : ne jamais bloquer l'UI */ }
     setShow(false)
   }
 

@@ -89,5 +89,28 @@
     "accept": "수락",
     "decline": "거부",
     "settings": "설정"
+  },
+  "journey": {
+    "backSessions": "세션으로 돌아가기",
+    "loading": "VEDA가 답을 준비하는 중…",
+    "error": "VEDA가 계속하지 못했습니다. 다시 시도하세요.",
+    "retry": "다시 시도",
+    "cancel": "취소",
+    "cancelled": "연습이 취소되었습니다. 텍스트는 유지됩니다.",
+    "resumed": "이어하기 · {date}",
+    "clear": "새 연습",
+    "progressSaved": "진행도가 저장되었습니다 · +{xp} XP",
+    "progressPending": "네트워크가 돌아오면 진행도가 동기화됩니다.",
+    "accountLanguages": "계정의 언어를 사용 중. 변경하기.",
+    "setAccountLanguages": "계정에서 언어 설정",
+    "offline": "연결이 끊겼습니다. 텍스트는 유지됩니다.",
+    "finish": "끝내기",
+    "voiceFailed": "음성을 시작하지 못했습니다. 글은 화면에 남습니다.",
+    "voiceCaptureMissed": "VEDA가 목소리를 듣지 못했습니다.",
+    "voiceCaptureDenied": "마이크가 차단되어 있습니다. 브라우저에서 허용한 뒤 다시 시도하세요.",
+    "voiceCaptureUnavailable": "이 브라우저에서는 음성 인식을 쓸 수 없습니다.",
+    "sessionDone": "세션이 끝났습니다. 내일 다시 와서 자리 잡히게 하세요.",
+    "startHint": "세션을 시작하면 VEDA의 목소리를 듣습니다.",
+    "pausedHint": "일시 중지되었습니다. 「Démarrer」가 이 단계를 이어갑니다."
   }
 }

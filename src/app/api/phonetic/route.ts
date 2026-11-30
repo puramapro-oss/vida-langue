@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { createServiceClient } from '@/lib/supabase'
 import { askClaude } from '@/lib/claude'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
+import { normalizePhoneticInput } from '@/lib/journey-continuity'
+import { getRequestUser } from '@/lib/request-user'
 import type { Plan } from '@/types'
 
 export const runtime = 'nodejs'
@@ -79,21 +80,14 @@ RÈGLES JSON :
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createServerSupabaseClient()
-    const { data: { user } } = await supabase.auth.getUser()
+    const user = await getRequestUser(req)
     if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
-    const body = (await req.json()) as { phrase?: string; targetLanguage?: string; nativeLanguage?: string }
-    const phrase = body.phrase?.trim()
-    const targetLanguage = body.targetLanguage ?? 'en'
-    const nativeLanguage = body.nativeLanguage ?? 'fr'
-
-    if (!phrase || phrase.length < 1) {
-      return NextResponse.json({ error: 'Phrase requise' }, { status: 400 })
+    const normalized = normalizePhoneticInput(await req.json().catch(() => null))
+    if ('error' in normalized) {
+      return NextResponse.json({ error: normalized.error }, { status: 400 })
     }
-    if (phrase.length > 500) {
-      return NextResponse.json({ error: 'Phrase trop longue (max 500 caractères)' }, { status: 400 })
-    }
+    const { phrase, targetLanguage, nativeLanguage } = normalized
 
     const targetMeta = LEARNING_LANGUAGES.find(l => l.code === targetLanguage)
     const nativeMeta = LEARNING_LANGUAGES.find(l => l.code === nativeLanguage)
@@ -160,11 +154,10 @@ Renvoie UNIQUEMENT le JSON, rien d'autre.`
       .then(() => undefined)
 
     return NextResponse.json(parsed)
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erreur inconnue'
+  } catch {
     return NextResponse.json(
-      { error: `VEDA a perdu le souffle : ${message}. Respire et retente.` },
-      { status: 500 },
+      { error: 'VEDA n\'a pas pu graver cette phrase, retente avec une formulation plus simple.' },
+      { status: 502 },
     )
   }
 }

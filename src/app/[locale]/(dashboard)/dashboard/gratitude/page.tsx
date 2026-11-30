@@ -110,7 +110,7 @@ export default function GratitudePage() {
             <Heart className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="flex-1">
-            <textarea
+            <textarea aria-label="Aujourd"
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Aujourd'hui, je suis reconnaissant pour..."

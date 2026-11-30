@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { createServerSupabaseClient } from '@/lib/supabase-server'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,10 +9,12 @@ const supabase = createClient(
 )
 
 export async function GET(request: NextRequest) {
-  const userId = request.headers.get('x-user-id')
-  if (!userId) {
+  const supabaseAuth = await createServerSupabaseClient()
+  const { data: { user } } = await supabaseAuth.auth.getUser()
+  if (!user) {
     return NextResponse.json({ error: 'Connecte-toi pour voir tes parrainages.' }, { status: 401 })
   }
+  const userId = user.id
 
   const [{ data: referrals }, { data: profile }] = await Promise.all([
     supabase
@@ -55,12 +58,22 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const supabaseAuth = await createServerSupabaseClient()
+    const { data: { user } } = await supabaseAuth.auth.getUser()
+    if (!user) {
+      return NextResponse.json({ error: 'Connecte-toi pour utiliser un code de parrainage.' }, { status: 401 })
+    }
+
     const body = (await request.json()) as { referrer_code?: string; referred_id?: string }
     const referrer_code = body.referrer_code
     const referred_id = body.referred_id
 
     if (!referrer_code || !referred_id) {
       return NextResponse.json({ error: 'Code de parrainage ou utilisateur manquant.' }, { status: 400 })
+    }
+
+    if (referred_id !== user.id) {
+      return NextResponse.json({ error: 'referred_id doit correspondre au compte authentifie.' }, { status: 403 })
     }
 
     const { data: referrer } = await supabase

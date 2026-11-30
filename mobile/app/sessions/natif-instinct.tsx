@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -11,9 +11,13 @@ import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Background } from '@/components/Background';
+import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { fetchPhonetic, logSession, type PhoneticResult } from '@/lib/api';
+import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
+import { beginSingleAttempt, mayStartSpeech, readableFailure, shouldRecordProgress, speakableText } from '@/lib/journey-contract';
+import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
+import { profileNativeCode } from '@/lib/profile-native';
 
 const LANGUAGES = [
   { code: 'en', label: 'Anglais', voice: 'en-US' },
@@ -25,43 +29,116 @@ const LANGUAGES = [
 ];
 
 export default function NatifInstinct() {
+  const { profile, user, loading: authLoading } = useAuth();
   const [text, setText] = useState('');
   const [target, setTarget] = useState(LANGUAGES[0]);
   const [result, setResult] = useState<PhoneticResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progressNote, setProgressNote] = useState<string | null>(null);
+  const [resumed, setResumed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const attemptRef = useRef(false);
+  const aliveRef = useRef(true);
+
+  useEffect(() => {
+    if (authLoading) return;
+    let cancel = false;
+    loadPhoneticDraft(user?.id).then((draft) => {
+      if (cancel) return;
+      if (draft) {
+        setText(draft.data.text);
+        const language = LANGUAGES.find((item) => item.code === draft.data.target);
+        if (language) setTarget(language);
+        setResult(draft.data.result);
+        setResumed(true);
+      }
+      setReady(true);
+    }).catch(() => {
+      if (!cancel) setReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [authLoading, user?.id]);
+
+  useEffect(() => {
+    if (!ready) return;
+    savePhoneticDraft(user?.id, { text, target: target.code, result }).catch(() => {});
+  }, [ready, text, target.code, result, user?.id]);
+
+  useEffect(() => () => {
+    aliveRef.current = false;
+    abortRef.current?.abort();
+    Speech.stop();
+  }, []);
+
+  function cancel() {
+    attemptRef.current = false;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    Speech.stop();
+    setLoading(false);
+    setError(null);
+  }
 
   async function decompose() {
+    if (!ready || loading) return;
     if (!text.trim()) {
       setError('Tape une phrase à décomposer 🌱');
       return;
     }
+    if (!beginSingleAttempt(attemptRef)) return;
+    Speech.stop();
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setError(null);
     setLoading(true);
     try {
-      const res = await fetchPhonetic({
-        text: text.trim(),
-        source_language: 'fr',
-        target_language: target.code,
-      });
+      const res = await fetchPhonetic(
+        {
+          phrase: text.trim(),
+          nativeLanguage: profileNativeCode(profile),
+          targetLanguage: target.code,
+        },
+        controller.signal
+      );
+      if (!shouldRecordProgress(abortRef.current === controller)) return;
       setResult(res);
-      await logSession({
-        mode: 'natif-instinct',
-        duration_minutes: 12,
-        language: target.code,
-      }).catch(() => {});
+      try {
+        const saved = await logSession({
+          mode: 'phonetic',
+          duration_seconds: 60,
+          language: target.code,
+          words_learned: 1,
+          signal: controller.signal,
+        });
+        if (!shouldRecordProgress(abortRef.current === controller)) return;
+        setProgressNote(progressLabel(saved));
+      } catch (saveError: unknown) {
+        if (saveError instanceof Error && saveError.name === 'AbortError') return;
+        if (abortRef.current !== controller) return;
+        setProgressNote(progressLabel(null));
+      }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : 'Erreur inconnue';
-      setError(`Impossible de décomposer pour le moment. ${msg}`);
+      if (e instanceof Error && e.name === 'AbortError') return;
+      setError(readableFailure(e, 'Impossible de décomposer pour le moment. Réessaie.'));
     } finally {
-      setLoading(false);
+      if (abortRef.current === controller) {
+        attemptRef.current = false;
+        setLoading(false);
+      }
     }
   }
 
   function speak(content: string) {
+    const clean = speakableText(content);
+    if (!clean || !mayStartSpeech(aliveRef.current, true)) return;
     Haptics.selectionAsync().catch(() => {});
     Speech.stop();
-    Speech.speak(content, { language: target.voice, rate: 0.85 });
+    Speech.speak(clean, { language: target.voice, rate: 0.85 });
   }
 
   return (
@@ -70,7 +147,7 @@ export default function NatifInstinct() {
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100 }}
         >
-          <Pressable onPress={() => router.back()} className="mt-4 mb-4">
+          <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={() => router.back()} className="mt-4 mb-4 justify-center" style={{ minHeight: 44 }}>
             <Text className="text-emerald-300">← Retour</Text>
           </Pressable>
 
@@ -80,6 +157,12 @@ export default function NatifInstinct() {
           <Text className="mt-2 text-emerald-200/70">
             Décompose une phrase en 3 couches phonétiques.
           </Text>
+          {resumed ? (
+            <Text className="mt-2 text-sm text-emerald-300">Reprise de l'exercice.</Text>
+          ) : null}
+          {progressNote ? (
+            <Text className="mt-2 text-xs text-emerald-200/70">{progressNote}</Text>
+          ) : null}
 
           <View className="mt-6">
             <Text className="mb-2 text-sm text-emerald-100/80">Langue cible</Text>
@@ -94,7 +177,10 @@ export default function NatifInstinct() {
                       Haptics.selectionAsync().catch(() => {});
                     }}
                     testID={`lang-${lang.code}`}
-                    className={`rounded-full border px-4 py-2 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    className={`items-center justify-center rounded-full border px-4 ${active ? 'border-emerald-400 bg-emerald-500/20' : 'border-white/10 bg-white/5'}`}
+                    style={{ minHeight: 44 }}
                   >
                     <Text
                       className={
@@ -121,16 +207,26 @@ export default function NatifInstinct() {
           </View>
 
           {error ? (
-            <Text className="mt-3 text-red-400">{error}</Text>
+            <Text className="mt-3 text-red-400" accessibilityLiveRegion="assertive">
+              {error}
+            </Text>
           ) : null}
 
-          <View className="mt-5">
+          <View className="mt-5 gap-2">
             <Button
               testID="natif-decompose"
               title={loading ? 'Décomposition…' : 'Décomposer 🌱'}
               onPress={decompose}
               loading={loading}
             />
+            {loading ? (
+              <Button
+                testID="natif-cancel"
+                title="Annuler"
+                variant="secondary"
+                onPress={cancel}
+              />
+            ) : null}
           </View>
 
           {result?.layers?.length ? (
@@ -142,21 +238,24 @@ export default function NatifInstinct() {
                 <Card key={i}>
                   <View className="flex-row items-center justify-between">
                     <Text className="text-xs uppercase tracking-wide text-emerald-300">
-                      Couche {i + 1} · {layer.name}
+                      Couche {i + 1} · {layer.graduation}
                     </Text>
                     <Pressable
-                      onPress={() => speak(layer.text)}
-                      className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1"
+                      onPress={() => speak(layer.original)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Écouter"
+                      className="items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3"
+                      style={{ minHeight: 44 }}
                       testID={`natif-speak-${i}`}
                     >
                       <Text className="text-xs text-emerald-200">▶ Écouter</Text>
                     </Pressable>
                   </View>
-                  <Text
-                    className="mt-3 text-base text-emerald-50"
-                    selectable
-                  >
-                    {layer.text}
+                  <Text className="mt-3 text-base text-emerald-50" selectable>
+                    {layer.phonetic_vida}
+                  </Text>
+                  <Text className="mt-2 text-sm text-emerald-100/70">
+                    {layer.micro_translation}
                   </Text>
                 </Card>
               ))}
@@ -176,7 +275,13 @@ export default function NatifInstinct() {
                           <Text className="text-base font-semibold text-emerald-100">
                             {w.word}
                           </Text>
-                          <Pressable onPress={() => speak(w.word)}>
+                          <Pressable
+                            onPress={() => speak(w.word)}
+                            accessibilityRole="button"
+                            accessibilityLabel="Écouter"
+                            className="items-center justify-center"
+                            style={{ minHeight: 44, minWidth: 44 }}
+                          >
                             <Text className="text-xs text-emerald-300">▶</Text>
                           </Pressable>
                         </View>

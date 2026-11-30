@@ -184,7 +184,7 @@ function Hero() {
 // ─── Page principale ────────────────────────────────────────────────────────
 export default function LandingPage() {
   return (
-    <main className="relative min-h-screen bg-[var(--bg-void)] text-white">
+    <main id="contenu-principal" tabIndex={-1} className="relative min-h-screen bg-[var(--bg-void)] text-white outline-none">
       <CursorGlow />
       <Nav />
       <Hero />

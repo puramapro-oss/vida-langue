@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { stripe } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
 import {
   STRIPE_PRICE_IDS,
   VIDA_PRICE_MONTHLY,
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     let customerId = profile?.stripe_customer_id as string | null
 
     if (!customerId) {
-      const customer = await stripe.customers.create({
+      const customer = await getStripe().customers.create({
         email: user.email ?? profile?.email ?? '',
         name: profile?.display_name ?? undefined,
         metadata: { user_id: user.id, app: 'vida-langue' },
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
 
     const origin = req.headers.get('origin') ?? `https://${APP_DOMAIN}`
 
-    const session = await stripe.checkout.sessions.create({
+    const session = await getStripe().checkout.sessions.create({
       customer: customerId,
       mode: 'subscription',
       payment_method_types: ['card', 'paypal', 'link'],

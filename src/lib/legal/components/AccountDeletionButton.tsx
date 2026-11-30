@@ -86,6 +86,7 @@ export default function AccountDeletionButton({
         data-testid="delete-account-confirm-input"
         className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-transparent px-3 text-[var(--text-primary)]"
         placeholder={CONFIRM_WORD}
+        aria-label={`Tapez ${CONFIRM_WORD} pour confirmer la suppression`}
       />
       <div className="flex gap-3">
         <button

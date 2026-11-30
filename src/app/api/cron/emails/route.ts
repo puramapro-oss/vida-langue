@@ -1,9 +1,8 @@
-import { NextResponse } from 'next/server'
-import { Resend } from 'resend'
+import { NextResponse, type NextRequest } from 'next/server'
 import { createServiceClient } from '@/lib/supabase'
 import { APP_NAME, APP_DOMAIN, APP_COLOR, COMPANY_INFO } from '@/lib/constants'
-
-const resend = new Resend(process.env.RESEND_API_KEY!)
+import { assertCronAuth } from '@/lib/cron-auth'
+import { getResend } from '@/lib/resend'
 
 // 10 email types with day offsets
 const EMAIL_SEQUENCE = [
@@ -152,7 +151,10 @@ function buildEmailHtml(type: EmailType, userName: string): string {
 </html>`
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const authError = assertCronAuth(request)
+  if (authError) return authError
+
   try {
     const supabase = createServiceClient()
     const now = new Date()
@@ -189,7 +191,7 @@ export async function GET() {
 
         // Send email
         try {
-          await resend.emails.send({
+          await getResend().emails.send({
             from: `${APP_NAME} <noreply@purama.dev>`,
             to: user.email,
             subject: `${seq.emoji} ${seq.subject}`,

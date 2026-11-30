@@ -89,5 +89,28 @@
     "accept": "Accepteren",
     "decline": "Weigeren",
     "settings": "Instellingen"
+  },
+  "journey": {
+    "backSessions": "Terug naar sessies",
+    "loading": "VEDA bereidt je antwoord voor…",
+    "error": "VEDA kon niet doorgaan. Probeer opnieuw.",
+    "retry": "Opnieuw",
+    "cancel": "Annuleren",
+    "cancelled": "Oefening geannuleerd. Je tekst blijft bewaard.",
+    "resumed": "Hervat · {date}",
+    "clear": "Nieuwe oefening",
+    "progressSaved": "Voortgang opgeslagen · +{xp} XP",
+    "progressPending": "Voortgang synchroniseert zodra het netwerk terug is.",
+    "accountLanguages": "Talen van je account. Wijzigen.",
+    "setAccountLanguages": "Stel je talen in op je account",
+    "offline": "Verbinding verbroken. Je tekst blijft bewaard.",
+    "finish": "Voltooien",
+    "voiceFailed": "De stem kon niet starten. De tekst blijft zichtbaar.",
+    "voiceCaptureMissed": "VEDA heeft je stem niet opgevangen.",
+    "voiceCaptureDenied": "De microfoon is geblokkeerd. Sta hem toe in de browser en probeer opnieuw.",
+    "voiceCaptureUnavailable": "Spraakherkenning is niet beschikbaar in deze browser.",
+    "sessionDone": "Sessie afgerond. Kom morgen terug om het te laten zakken.",
+    "startHint": "Start de sessie om VEDA te horen.",
+    "pausedHint": "Gepauzeerd. „Démarrer” gaat verder met deze fase."
   }
 }

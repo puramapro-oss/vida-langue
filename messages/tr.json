@@ -89,5 +89,28 @@
     "accept": "Kabul et",
     "decline": "Reddet",
     "settings": "Ayarlar"
+  },
+  "journey": {
+    "backSessions": "Oturumlara dön",
+    "loading": "VEDA yanıtını hazırlıyor…",
+    "error": "VEDA devam edemedi. Yeniden dene.",
+    "retry": "Yeniden dene",
+    "cancel": "İptal",
+    "cancelled": "Alıştırma iptal edildi. Metnin duruyor.",
+    "resumed": "Devam · {date}",
+    "clear": "Yeni alıştırma",
+    "progressSaved": "İlerleme kaydedildi · +{xp} XP",
+    "progressPending": "Ağ dönünce ilerleme eşitlenir.",
+    "accountLanguages": "Hesabındaki diller kullanılıyor. Değiştir.",
+    "setAccountLanguages": "Dillerini hesabında belirle",
+    "offline": "Bağlantı koptu. Metnin duruyor.",
+    "finish": "Bitir",
+    "voiceFailed": "Ses başlayamadı. Metin ekranda kalır.",
+    "voiceCaptureMissed": "VEDA sesini alamadı.",
+    "voiceCaptureDenied": "Mikrofon engelli. Tarayıcıda izin ver, sonra yeniden dene.",
+    "voiceCaptureUnavailable": "Bu tarayıcıda ses tanıma yok.",
+    "sessionDone": "Oturum bitti. Yerleşmesi için yarın yine gel.",
+    "startHint": "VEDA'yı duymak için oturumu başlat.",
+    "pausedHint": "Duraklatıldı. « Démarrer » bu aşamayı sürdürür."
   }
 }

@@ -89,5 +89,28 @@
     "accept": "接受",
     "decline": "拒绝",
     "settings": "设置"
+  },
+  "journey": {
+    "backSessions": "返回会话",
+    "loading": "VEDA 正在准备回答…",
+    "error": "VEDA 无法继续。请重试。",
+    "retry": "重试",
+    "cancel": "取消",
+    "cancelled": "练习已取消。你的文字已保留。",
+    "resumed": "继续 · {date}",
+    "clear": "新练习",
+    "progressSaved": "进度已保存 · +{xp} XP",
+    "progressPending": "网络恢复后会同步进度。",
+    "accountLanguages": "正在使用账户中的语言。去修改。",
+    "setAccountLanguages": "在账户中设置你的语言",
+    "offline": "连接中断。你的文字已保留。",
+    "finish": "结束",
+    "voiceFailed": "语音没能开始。文字仍显示在屏幕上。",
+    "voiceCaptureMissed": "VEDA没有听清你的声音。",
+    "voiceCaptureDenied": "麦克风被阻止。请在浏览器中允许，然后重试。",
+    "voiceCaptureUnavailable": "此浏览器不提供语音识别。",
+    "sessionDone": "本次结束。明天再来，让它沉淀一下。",
+    "startHint": "开始本次，听听 VEDA。",
+    "pausedHint": "已暂停。「Démarrer」会继续这一阶段。"
   }
 }

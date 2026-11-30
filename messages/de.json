@@ -89,5 +89,28 @@
     "accept": "Akzeptieren",
     "decline": "Ablehnen",
     "settings": "Einstellungen"
+  },
+  "journey": {
+    "backSessions": "Zurück zu den Sitzungen",
+    "loading": "VEDA bereitet deine Antwort vor…",
+    "error": "VEDA konnte nicht fortfahren. Versuch es erneut.",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "cancelled": "Übung abgebrochen. Dein Text bleibt erhalten.",
+    "resumed": "Fortgesetzt · {date}",
+    "clear": "Neue Übung",
+    "progressSaved": "Fortschritt gespeichert · +{xp} XP",
+    "progressPending": "Der Fortschritt wird synchronisiert, sobald das Netz zurück ist.",
+    "accountLanguages": "Sprachen deines Kontos. Ändern.",
+    "setAccountLanguages": "Lege deine Sprachen im Konto fest",
+    "offline": "Verbindung verloren. Dein Text bleibt erhalten.",
+    "finish": "Beenden",
+    "voiceFailed": "Die Stimme konnte nicht starten. Der Text bleibt sichtbar.",
+    "voiceCaptureMissed": "VEDA hat deine Stimme nicht erfasst.",
+    "voiceCaptureDenied": "Das Mikrofon ist blockiert. Erlaube es im Browser und versuche es erneut.",
+    "voiceCaptureUnavailable": "Spracherkennung ist in diesem Browser nicht verfügbar.",
+    "sessionDone": "Sitzung beendet. Komm morgen wieder, damit es sich setzt.",
+    "startHint": "Starte die Sitzung, um VEDA zu hören.",
+    "pausedHint": "Pause. „Démarrer“ setzt diese Phase fort."
   }
 }

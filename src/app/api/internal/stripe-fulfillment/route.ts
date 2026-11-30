@@ -1,9 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
-import { stripe } from '@/lib/stripe'
+import { getStripe } from '@/lib/stripe'
 import { VIDA_PRICE_TO_PLAN } from '@/lib/stripe-prices'
 import { createServiceClient } from '@/lib/supabase'
 import type { Plan, PlanTier } from '@/types'
+import {
+  buildCollusionClusters,
+  scoreCluster,
+  fingerprintValue,
+  type AccountSignal,
+} from '@purama/antifraud'
 
 export const runtime = 'nodejs'
 
@@ -52,7 +58,7 @@ export async function POST(req: NextRequest) {
   let event: Stripe.Event
 
   try {
-    event = stripe.webhooks.constructEvent(
+    event = getStripe().webhooks.constructEvent(
       body,
       signature,
       process.env.STRIPE_WEBHOOK_SECRET!
@@ -186,20 +192,135 @@ export async function POST(req: NextRequest) {
                 })
               }
 
-              // Crédite le wallet du parrain (en EUR)
-              const { data: referrerProfile } = await db
-                .from('profiles')
-                .select('wallet_balance')
-                .eq('id', profile.referred_by)
-                .single()
-
-              if (referrerProfile) {
-                await db
+              // Antifraud : détecter collusion avant créditer commission
+              const [referrerData, referredData] = await Promise.all([
+                db
                   .from('profiles')
-                  .update({
-                    wallet_balance: Number(referrerProfile.wallet_balance ?? 0) + commissionCents / 100,
-                  })
+                  .select(
+                    'wallet_balance, phone_number, phone_verified_at, last_device_fingerprint, last_ip',
+                  )
                   .eq('id', profile.referred_by)
+                  .maybeSingle(),
+                db
+                  .from('profiles')
+                  .select('phone_number, phone_verified_at, last_device_fingerprint, last_ip')
+                  .eq('id', profile.id)
+                  .maybeSingle(),
+              ])
+
+              const [referrerIbans, referredIbans] = await Promise.all([
+                db.from('iban_fingerprints').select('fingerprint').eq('user_id', profile.referred_by),
+                db.from('iban_fingerprints').select('fingerprint').eq('user_id', profile.id),
+              ])
+
+              // Build signals pour les 2 comptes impliqués (fenêtre : toutes données connues)
+              const signals: AccountSignal[] = []
+
+              // Referrer signals
+              if (referrerData.data) {
+                if (referrerData.data.phone_number && referrerData.data.phone_verified_at) {
+                  signals.push({
+                    accountId: profile.referred_by,
+                    type: 'phone_number',
+                    fingerprint: fingerprintValue(referrerData.data.phone_number),
+                  })
+                }
+                if (referrerIbans.data && referrerIbans.data.length > 0) {
+                  referrerIbans.data.forEach((iban) => {
+                    signals.push({
+                      accountId: profile.referred_by,
+                      type: 'iban_fingerprint',
+                      fingerprint: iban.fingerprint,
+                    })
+                  })
+                }
+                if (referrerData.data.last_device_fingerprint) {
+                  signals.push({
+                    accountId: profile.referred_by,
+                    type: 'device_fingerprint',
+                    fingerprint: referrerData.data.last_device_fingerprint,
+                  })
+                }
+                if (referrerData.data.last_ip) {
+                  const subnet = referrerData.data.last_ip.split('.').slice(0, 3).join('.')
+                  signals.push({
+                    accountId: profile.referred_by,
+                    type: 'ip_subnet',
+                    fingerprint: subnet,
+                  })
+                }
+              }
+
+              // Referred signals
+              if (referredData.data) {
+                if (referredData.data.phone_number && referredData.data.phone_verified_at) {
+                  signals.push({
+                    accountId: profile.id,
+                    type: 'phone_number',
+                    fingerprint: fingerprintValue(referredData.data.phone_number),
+                  })
+                }
+                if (referredIbans.data && referredIbans.data.length > 0) {
+                  referredIbans.data.forEach((iban) => {
+                    signals.push({
+                      accountId: profile.id,
+                      type: 'iban_fingerprint',
+                      fingerprint: iban.fingerprint,
+                    })
+                  })
+                }
+                if (referredData.data.last_device_fingerprint) {
+                  signals.push({
+                    accountId: profile.id,
+                    type: 'device_fingerprint',
+                    fingerprint: referredData.data.last_device_fingerprint,
+                  })
+                }
+                if (referredData.data.last_ip) {
+                  const subnet = referredData.data.last_ip.split('.').slice(0, 3).join('.')
+                  signals.push({
+                    accountId: profile.id,
+                    type: 'ip_subnet',
+                    fingerprint: subnet,
+                  })
+                }
+              }
+
+              const clusters = buildCollusionClusters(signals)
+              let collusionDetected = false
+
+              for (const cluster of clusters) {
+                if (cluster.accountIds.includes(profile.referred_by) && cluster.accountIds.includes(profile.id)) {
+                  const risk = scoreCluster(cluster)
+                  if (risk.shouldFreeze) {
+                    collusionDetected = true
+                    console.warn(
+                      `[antifraud] Collusion détectée referral ${profile.referred_by} ← ${profile.id}: score=${risk.score}, shouldFreeze=true`,
+                    )
+                    break
+                  }
+                }
+              }
+
+              // Crédite le wallet du parrain (ou met en pending si collusion)
+              if (referrerData.data) {
+                if (collusionDetected) {
+                  // Marquer la commission en "pending_review" au lieu de créditer immédiatement.
+                  // Traçabilité dédiée (table referral_commissions_pending_review) pas encore
+                  // créée — gap documenté ANTIFRAUD-ROLLOUT.md, le blocage du crédit est réel.
+                  console.warn(
+                    `[antifraud] Commission ${commissionCents / 100}€ mise en attente de revue manuelle (collusion suspectée)`,
+                  )
+                  // Pour l'instant, on NE crédite PAS. Une console admin devra être construite
+                  // pour débloquer manuellement après revue humaine (ANTIFRAUD-ROLLOUT.md note).
+                } else {
+                  await db
+                    .from('profiles')
+                    .update({
+                      wallet_balance: Number(referrerData.data.wallet_balance ?? 0) + commissionCents / 100,
+                    })
+                    .eq('id', profile.referred_by)
+                }
               }
             }
           }

@@ -39,7 +39,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <Sidebar />
       <div className="lg:pl-60">
         <Topbar />
-        <main className="min-h-[calc(100vh-4rem)] p-4 pb-20 lg:p-8 lg:pb-8">
+        <main id="contenu-principal" tabIndex={-1} className="min-h-[calc(100vh-4rem)] p-4 pb-20 lg:p-8 lg:pb-8 outline-none">
           {children}
           <WisdomFooter />
         </main>

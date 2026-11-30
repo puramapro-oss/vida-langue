@@ -78,7 +78,7 @@ export default function HeroSection({ stats }: Props) {
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
             <span className="text-[var(--text-muted)]">
-              <AnimatedCounter end={learners} />+ apprenants
+              <AnimatedCounter value={learners} />+ apprenants
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -88,7 +88,7 @@ export default function HeroSection({ stats }: Props) {
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-emerald-400/60" />
             <span className="text-[var(--text-muted)]">
-              <AnimatedCounter end={sessions} />+ sessions
+              <AnimatedCounter value={sessions} />+ sessions
             </span>
           </div>
         </div>

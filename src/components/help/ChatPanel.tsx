@@ -137,7 +137,7 @@ export default function ChatPanel({ open, onClose, onShowEscalation }: Props) {
 
       <div className="border-t border-[var(--border)] p-4">
         <div className="flex items-center gap-2">
-          <input
+          <input aria-label="Tape ta question..."
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}

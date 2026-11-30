@@ -36,7 +36,7 @@ export default function SessionSetup({
           value={native}
           onChange={(e) => onNativeChange(e.target.value)}
           disabled={disabled}
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
           aria-label="Langue maternelle"
         >
           {LEARNING_LANGUAGES.map(l => (
@@ -49,7 +49,7 @@ export default function SessionSetup({
           value={target}
           onChange={(e) => onTargetChange(e.target.value)}
           disabled={disabled}
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+          className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
           aria-label="Langue à pratiquer"
         >
           {LEARNING_LANGUAGES.map(l => (
@@ -67,7 +67,7 @@ export default function SessionSetup({
               value={topic}
               onChange={(e) => onTopicChange(e.target.value)}
               disabled={disabled}
-              className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
               aria-label="Thème"
             >
               {topicOptions.map(o => (
@@ -82,7 +82,7 @@ export default function SessionSetup({
               value={scenario}
               onChange={(e) => onScenarioChange(e.target.value)}
               disabled={disabled}
-              className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-50"
               aria-label="Scénario"
             >
               {scenarioOptions.map(o => (

@@ -93,6 +93,11 @@ export function useAuth() {
     return { error }
   }, [supabase])
 
+  const updatePassword = useCallback(async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    return { error }
+  }, [supabase])
+
   const refetch = useCallback(async () => {
     if (user) {
       profileIdRef.current = null
@@ -102,7 +107,7 @@ export function useAuth() {
 
   return {
     user, profile, session, loading,
-    signIn, signUp, signInWithGoogle, signOut, resetPassword, refetch,
+    signIn, signUp, signInWithGoogle, signOut, resetPassword, updatePassword, refetch,
     isAuthenticated: !!user,
     isSuperAdmin: user?.email === SUPER_ADMIN_EMAIL,
     isAdmin: profile?.role === 'admin' || profile?.role === 'super_admin',

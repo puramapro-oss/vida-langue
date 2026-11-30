@@ -11,7 +11,7 @@ export const metadata = {
 // Célébration + info prime + L221-28 rappel (déjà accepté implicitement au clic).
 export default function ConfirmationPage() {
   return (
-    <main className="relative min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--bg-void)] py-16 px-4 sm:px-6">
+    <main id="contenu-principal" tabIndex={-1} className="relative min-h-screen w-full max-w-full overflow-x-hidden bg-[var(--bg-void)] py-16 px-4 sm:px-6 outline-none">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <div className="absolute left-1/2 top-20 h-[480px] w-[480px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-[140px]" />
       </div>

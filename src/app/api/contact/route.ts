@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { Resend } from 'resend'
 import { z } from 'zod'
 import { createServiceClient } from '@/lib/supabase'
 import { APP_NAME } from '@/lib/constants'
-
-const resend = new Resend(process.env.RESEND_API_KEY!)
+import { getResend } from '@/lib/resend'
 
 const schema = z.object({
   name: z.string().min(1).max(100),
@@ -28,7 +26,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Send notification email to team
-    await resend.emails.send({
+    await getResend().emails.send({
       from: `${APP_NAME} Contact <noreply@purama.dev>`,
       to: 'purama.pro@gmail.com',
       subject: `[Contact ${APP_NAME}] ${data.subject}`,
@@ -43,7 +41,7 @@ export async function POST(request: NextRequest) {
     })
 
     // Send confirmation to user
-    await resend.emails.send({
+    await getResend().emails.send({
       from: `${APP_NAME} <noreply@purama.dev>`,
       to: data.email,
       subject: `Nous avons bien recu ton message !`,

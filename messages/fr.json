@@ -89,5 +89,28 @@
     "searchAides": "Rechercher mes aides",
     "cumul": "Cumul potentiel",
     "aidesFound": "aides identifiees"
+  },
+  "journey": {
+    "backSessions": "Retour aux sessions",
+    "loading": "VEDA prépare ta réponse…",
+    "error": "VEDA n'a pas pu continuer. Réessaie.",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "cancelled": "Exercice annulé. Ton texte est conservé.",
+    "resumed": "Reprise · {date}",
+    "clear": "Nouvel exercice",
+    "progressSaved": "Progression enregistrée · +{xp} XP",
+    "progressPending": "La progression sera synchronisée dès que le réseau revient.",
+    "accountLanguages": "Langues du compte utilisées. Les modifier.",
+    "setAccountLanguages": "Définir tes langues dans ton compte",
+    "offline": "Connexion perdue. Ton texte est conservé.",
+    "finish": "Terminer",
+    "voiceFailed": "La voix n'a pas pu démarrer. Le texte reste affiché.",
+    "voiceCaptureMissed": "VEDA n'a pas capté ta voix.",
+    "voiceCaptureDenied": "Le micro est bloqué. Autorise-le dans le navigateur, puis réessaie.",
+    "voiceCaptureUnavailable": "Reconnaissance vocale non disponible sur ce navigateur.",
+    "sessionDone": "Session terminée. Reviens demain pour ancrer un peu plus.",
+    "startHint": "Lance la session pour entendre VEDA.",
+    "pausedHint": "En pause. « Démarrer » reprend cette phase."
   }
 }

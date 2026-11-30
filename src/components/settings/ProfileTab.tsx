@@ -5,7 +5,7 @@ import Button from '@/components/ui/Button'
 
 interface ProfileTabProps {
   user: { email?: string }
-  profile: { email?: string; display_name?: string }
+  profile: { email?: string | null; display_name?: string | null }
   profileForm: { display_name: string; pseudo: string; bio: string }
   setProfileForm: React.Dispatch<React.SetStateAction<{ display_name: string; pseudo: string; bio: string }>>
   saving: boolean
@@ -72,7 +72,7 @@ export default function ProfileTab({ user, profile, profileForm, setProfileForm,
           <label className="mb-1.5 block text-sm font-medium text-[var(--text-secondary)]">
             Bio
           </label>
-          <textarea
+          <textarea aria-label="Decris-toi en quelques mots..."
             value={profileForm.bio}
             onChange={(e) => setProfileForm((f) => ({ ...f, bio: e.target.value }))}
             rows={3}
