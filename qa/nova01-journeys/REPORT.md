@@ -348,3 +348,38 @@ Défauts corrigés dans les fichiers de ce lot :
 | Sortie coupe la voix en cours, micro refusé, erreur mobile bornée, tests, tsc, eslint, build webpack, barrière login | PASS |
 | Annulation pendant le transfert ElevenLabs, débit web | BLOQUÉ — client X04 réservé |
 | Clic authentifié, voix réelle, Expo | NON TESTÉ |
+
+## Sortie mobile, mode guidé, erreurs web — 2026-11-30
+
+Parent `46cd33540c3f3c56b61baebdcf921dfe9dc5e500`. Claim `.coord/NOVA01-VIDA-LANGUE-SORTIE-20261130.claim`. `elevenlabs-client.ts` non édité.
+
+Défauts reproduits avant correction :
+
+- HoloTalk et Natif Instinct mobile : le démontage n'appelait que `abortRef.current?.abort()`. `Speech.stop()` était absent. Une réponse déjà reçue pouvait encore appeler `Speech.speak`.
+- Le guidé mobile gravait `mode ?? 'unknown'` lu sur l'écran visible. `preparedMode` n'existait pas. Changer de mode pouvait donc enregistrer l'ancienne préparation sous le nouveau mode. La langue parlée suivait le profil courant, pas la langue de la préparation.
+- Web : `err.error || …`, `data.error ?? …` et `apiError || …` affichaient `Failed to fetch` tel quel.
+
+Corrections :
+
+- Quitter HoloTalk ou Natif Instinct mobile coupe la voix et refuse une lecture dont l'écran n'est plus propriétaire (`mayStartSpeech`).
+- Le guidé mobile ne parle et ne poste `/api/sessions` que si le mode préparé est encore le mode affiché (`guidedScoreMode`). La langue gravée est celle envoyée à la préparation. Changer de mode annule la préparation en cours, arrête la voix et vide l'écran.
+- HoloTalk, Natif Instinct et le guidé web passent l'erreur API par `boundedNotice`.
+
+### Preuves
+
+- PASS — reproduction source avant correctif : les deux démontages mobiles sans `Speech.stop()`, guidé sans `preparedMode`, trois hooks sans `boundedNotice`. Expression `Failed to fetch` conservée par `||`.
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Le contrat couvre une lecture refusée après sortie et un score refusé si le mode visible n'est plus celui préparé.
+- PASS — `npx eslint --max-warnings 0` sur `journey-contract.ts`, son test, `useGuidedRun.ts`, `useHoloJourney.ts`, `usePhoneticJourney.ts` : exit 0.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0. `cmp` des deux `journey-contract.ts` : identiques.
+- PASS — `bash scripts/policy-check.sh` depuis `/Users/matissdornier/purama` : POLICY_OK. Depuis ce worktree : POLICY_FAIL, canon absent. Canon non copié.
+- NON RELANCÉ — `npx next build --webpack` et `next start`. Disque données 100 %, environ 1,1 Gio libre. `DISK_PRESSURE`. Pas de nouveau serveur. `127.0.0.1:3016` ne répond pas.
+- NON TESTÉ — clic authentifié, lecteur d'écran, voix réelle, simulateur Expo.
+- BLOQUÉ — une réponse ElevenLabs encore en transfert peut démarrer après `stopSpeaking()`. Le correctif est dans `elevenlabs-client.ts`, réservé par `X04-VIDALANGUE-TTS-CANCEL-20261029`. Le débit web reste dans ce client.
+
+| Sujet | Classe |
+| --- | --- |
+| Sortie mobile coupe la voix, guidé scoré sur le mode préparé, erreur web bornée, tests, eslint, tsc web, tsc mobile | PASS |
+| Webpack, barrière login de ce commit | NON RELANCÉ — disque plein |
+| Lecture ElevenLabs après annulation pendant le transfert, débit web | BLOQUÉ — client X04 |
+| Clic authentifié, voix réelle, Expo, push | NON TESTÉ |

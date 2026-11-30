@@ -181,6 +181,21 @@ export function acceptGuidedPreparation(requestId: number, currentId: number): b
   return Number.isInteger(requestId) && requestId > 0 && requestId === currentId
 }
 
+/** Speech starts only while this screen still owns the request. */
+export function mayStartSpeech(screenAlive: boolean, requestCurrent: boolean): boolean {
+  return screenAlive === true && requestCurrent === true
+}
+
+/** A finished guided run is scored as the mode that was prepared, never the screen now showing. */
+export function guidedScoreMode(
+  preparedMode: string | null | undefined,
+  visibleMode: string | null | undefined,
+): string | null {
+  if (typeof preparedMode !== 'string' || preparedMode.length === 0) return null
+  if (preparedMode !== visibleMode) return null
+  return preparedMode
+}
+
 /** Pause keeps the delivered phase. A saved run, or one with no phase, starts over. */
 export function guidedStartKind(delivered: boolean, saved: boolean): 'resume' | 'fresh' {
   if (saved || !delivered) return 'fresh'

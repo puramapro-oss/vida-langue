@@ -14,7 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
-import { acceptGuidedPreparation, guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, readableFailure, speakableText, speechLocale } from '@/lib/journey-contract';
+import { acceptGuidedPreparation, guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, guidedScoreMode, mayStartSpeech, readableFailure, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -31,7 +31,8 @@ function learningCode(profile: unknown): string {
 export default function GuidedSessionScreen() {
   const { mode } = useLocalSearchParams<{ mode: string }>();
   const { profile } = useAuth();
-  const config = SESSION_MODES.find((m) => m.slug === mode);
+  const modeKey = typeof mode === 'string' ? mode : '';
+  const config = SESSION_MODES.find((m) => m.slug === modeKey);
   const target = learningCode(profile);
   const native = profileNativeCode(profile);
 
@@ -57,16 +58,54 @@ export default function GuidedSessionScreen() {
   const preparingRef = useRef(false);
   const prepareSeq = useRef(0);
   const prepareAbortRef = useRef<AbortController | null>(null);
+  const aliveRef = useRef(true);
+  const modeRef = useRef(modeKey);
+  const seenMode = useRef(modeKey);
+  const preparedMode = useRef<string | null>(null);
+  const preparedLanguage = useRef('en');
+  modeRef.current = modeKey;
 
   useEffect(() => {
     return () => {
+      aliveRef.current = false;
       prepareSeq.current += 1;
       prepareAbortRef.current?.abort();
+      sessionSeq.current += 1;
       Speech.stop();
     };
   }, []);
 
   useEffect(() => {
+    if (seenMode.current === modeKey) return;
+    seenMode.current = modeKey;
+    prepareSeq.current += 1;
+    prepareAbortRef.current?.abort();
+    sessionSeq.current += 1;
+    preparingRef.current = false;
+    runningRef.current = false;
+    progressPosted.current = false;
+    posting.current = false;
+    startedAtRef.current = null;
+    pausedMsRef.current = 0;
+    pauseBeganRef.current = null;
+    elapsedRef.current = null;
+    preparedMode.current = null;
+    Speech.stop();
+    setRunning(false);
+    setLoading(false);
+    setError(null);
+    setVoiceError(null);
+    setProgressNote(null);
+    setStartedOnce(false);
+    setSavePending(false);
+    setSaved(false);
+    setPhases([]);
+    setCurrentPhase(0);
+    setSecondsLeft(0);
+  }, [modeKey]);
+
+  useEffect(() => {
+    if (guidedScoreMode(preparedMode.current, modeRef.current) == null) return;
     if (!running || phases.length === 0) return;
     if (secondsLeft <= 0) {
       if (progressPosted.current) {
@@ -90,20 +129,26 @@ export default function GuidedSessionScreen() {
     }
     const t = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [running, secondsLeft, currentPhase, phases, mode, config, target]);
+  }, [running, secondsLeft, currentPhase, phases, modeKey]);
 
   function speakPhase(text: string) {
     const clean = speakableText(text);
-    if (!clean) return;
+    const scoreMode = guidedScoreMode(preparedMode.current, modeRef.current);
+    if (!clean || !mayStartSpeech(aliveRef.current, scoreMode != null)) return;
     setVoiceError(null);
     Speech.speak(clean, {
-      language: speechLocale(target),
-      rate: guidedPlaybackRate(mode),
-      onError: () => setVoiceError('La voix n\'a pas pu démarrer. Le texte reste affiché.'),
+      language: speechLocale(preparedLanguage.current),
+      rate: guidedPlaybackRate(scoreMode),
+      onError: () => {
+        if (!aliveRef.current) return;
+        setVoiceError('La voix n\'a pas pu démarrer. Le texte reste affiché.');
+      },
     });
   }
 
   function completeSession() {
+    const scoreMode = guidedScoreMode(preparedMode.current, modeRef.current);
+    if (!scoreMode || !aliveRef.current) return;
     if (progressPosted.current || posting.current) return;
     if (startedAtRef.current == null) return;
     const saveId = sessionSeq.current;
@@ -123,9 +168,9 @@ export default function GuidedSessionScreen() {
     }
     const elapsed = elapsedRef.current;
     void logSession({
-      mode: mode ?? 'unknown',
+      mode: scoreMode,
       duration_seconds: elapsed,
-      language: target,
+      language: preparedLanguage.current,
     }).then((row) => {
       if (sessionSeq.current !== saveId) return;
       progressPosted.current = true;
@@ -145,7 +190,10 @@ export default function GuidedSessionScreen() {
   }
 
   async function load() {
-    if (preparingRef.current || !mode || !config) return;
+    if (preparingRef.current || !modeKey || !config) return;
+    const requestedMode = modeKey;
+    const language = target;
+    const nativeLanguage = native;
     preparingRef.current = true;
     const runId = ++prepareSeq.current;
     prepareAbortRef.current?.abort();
@@ -157,13 +205,13 @@ export default function GuidedSessionScreen() {
     setError(null);
     setLoading(true);
     try {
-      const steps = mode === 'neuroflow' ? [0, 1, 2] : [0];
+      const steps = requestedMode === 'neuroflow' ? [0, 1, 2] : [0];
       const list: Phase[] = [];
       for (const step of steps) {
         const res = await fetchGuidedSession({
-          mode,
-          language: target,
-          nativeLanguage: native,
+          mode: requestedMode,
+          language,
+          nativeLanguage,
           step,
         }, controller.signal);
         const text = speakableText(res.text);
@@ -175,6 +223,9 @@ export default function GuidedSessionScreen() {
         });
       }
       if (!acceptGuidedPreparation(runId, prepareSeq.current)) return;
+      if (modeRef.current !== requestedMode) return;
+      preparedMode.current = requestedMode;
+      preparedLanguage.current = language;
       sessionSeq.current += 1;
       pausedMsRef.current = 0;
       pauseBeganRef.current = null;
@@ -203,6 +254,7 @@ export default function GuidedSessionScreen() {
   }
 
   function start() {
+    if (guidedScoreMode(preparedMode.current, modeRef.current) == null) return;
     if (phases.length === 0 || runningRef.current || saved || progressPosted.current) return;
     runningRef.current = true;
     const now = Date.now();

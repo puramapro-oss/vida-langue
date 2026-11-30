@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
+import { boundedNotice } from '@/lib/journey-contract'
 import {
   accountLanguages,
   confirmedSession,
@@ -148,7 +149,7 @@ export function useHoloJourney() {
       if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({ error: '' })) as { error?: string }
         updateThread(personaId, sent)
-        setError(err.error || t('error'))
+        setError(boundedNotice(err.error, t('error')))
         return
       }
       const reader = res.body.getReader()

@@ -17,7 +17,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
 import { logSession, progressLabel } from '@/lib/api';
-import { readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
+import { mayStartSpeech, readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
 import { loadHoloDraft, saveHoloDraft, type HoloMessage } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 import { supabase } from '@/lib/supabase';
@@ -96,6 +96,7 @@ export default function Holotalk() {
   const [ready, setReady] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const aliveRef = useRef(true);
   const messages = threads[persona.id] ?? [];
 
   useEffect(() => {
@@ -123,7 +124,11 @@ export default function Holotalk() {
     saveHoloDraft(user?.id, { persona: persona.id, threads }).catch(() => {});
   }, [ready, persona.id, threads, user?.id]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    aliveRef.current = false;
+    abortRef.current?.abort();
+    Speech.stop();
+  }, []);
 
   function remember(next: Message[], personaId = persona.id) {
     setThreads((prev) => ({ ...prev, [personaId]: next }));
@@ -185,8 +190,8 @@ export default function Holotalk() {
         }
         return;
       }
+      if (!mayStartSpeech(aliveRef.current, abortRef.current === controller)) return;
       remember([...optimistic, { role: 'assistant', content: text }]);
-
       Speech.stop();
       Speech.speak(text, { language: persona.voice, rate: 0.92 });
       try {

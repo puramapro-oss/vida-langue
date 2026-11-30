@@ -17,6 +17,7 @@ import {
   knownLanguage,
   speakableText,
 } from '@/lib/journey-continuity'
+import { boundedNotice } from '@/lib/journey-contract'
 import { profileNativeCode } from '@/lib/profile-native'
 
 interface Input {
@@ -192,8 +193,7 @@ export function useGuidedRun({
       if (requestRef.current !== requestId) return false
       const text = speakableText(typeof data?.text === 'string' ? data.text : null)
       if (!res.ok || !text) {
-        const apiError = typeof data?.error === 'string' ? data.error : ''
-        toast.error(apiError || t('error'))
+        toast.error(boundedNotice(data?.error, t('error')))
         if (!deliveredRef.current) setRunning(false)
         return false
       }

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   confirmedSession,
   acceptGuidedPreparation,
+  guidedScoreMode,
+  mayStartSpeech,
   guidedElapsedSeconds,
   guidedPausedMs,
   guidedPlaybackRate,
@@ -93,6 +95,13 @@ describe('confirmed session write', () => {
     expect(acceptGuidedPreparation(1, 2)).toBe(false)
     expect(acceptGuidedPreparation(0, 0)).toBe(false)
     expect(acceptGuidedPreparation(1.5, 1.5)).toBe(false)
+    expect(mayStartSpeech(true, true)).toBe(true)
+    expect(mayStartSpeech(false, true)).toBe(false)
+    expect(mayStartSpeech(true, false)).toBe(false)
+    expect(guidedScoreMode('neuroflow', 'neuroflow')).toBe('neuroflow')
+    expect(guidedScoreMode('neuroflow', 'sleep')).toBeNull()
+    expect(guidedScoreMode('', 'sleep')).toBeNull()
+    expect(guidedScoreMode(null, 'sleep')).toBeNull()
   })
 
   it('records one current attempt and skips cancel, empty text, and provider failure', () => {

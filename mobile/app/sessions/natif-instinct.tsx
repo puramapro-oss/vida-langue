@@ -15,7 +15,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
-import { readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
+import { mayStartSpeech, readableFailure, shouldRecordProgress, speakableText } from '@/lib/journey-contract';
 import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 
@@ -39,6 +39,7 @@ export default function NatifInstinct() {
   const [resumed, setResumed] = useState(false);
   const [ready, setReady] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const aliveRef = useRef(true);
 
   useEffect(() => {
     if (authLoading) return;
@@ -66,7 +67,11 @@ export default function NatifInstinct() {
     savePhoneticDraft(user?.id, { text, target: target.code, result }).catch(() => {});
   }, [ready, text, target.code, result, user?.id]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    aliveRef.current = false;
+    abortRef.current?.abort();
+    Speech.stop();
+  }, []);
 
   function cancel() {
     abortRef.current?.abort();
@@ -123,9 +128,11 @@ export default function NatifInstinct() {
   }
 
   function speak(content: string) {
+    const clean = speakableText(content);
+    if (!clean || !mayStartSpeech(aliveRef.current, true)) return;
     Haptics.selectionAsync().catch(() => {});
     Speech.stop();
-    Speech.speak(content, { language: target.voice, rate: 0.85 });
+    Speech.speak(clean, { language: target.voice, rate: 0.85 });
   }
 
   return (

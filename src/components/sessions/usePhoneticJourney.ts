@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { LEARNING_LANGUAGES } from '@/lib/constants'
 import { useAuth } from '@/hooks/useAuth'
 import { speakWithElevenLabs, stopSpeaking } from '@/lib/elevenlabs-client'
+import { boundedNotice } from '@/lib/journey-contract'
 import {
   accountLanguages,
   confirmedSession,
@@ -140,7 +141,7 @@ export function usePhoneticJourney() {
       const data = await res.json() as PhoneticResponse & { error?: string }
       if (!shouldRecordProgress(requestRef.current === requestId)) return
       if (!res.ok) {
-        setError(data.error ?? t('error'))
+        setError(boundedNotice(data.error, t('error')))
         return
       }
       setResult(data)
