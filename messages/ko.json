@@ -106,6 +106,9 @@
     "offline": "연결이 끊겼습니다. 텍스트는 유지됩니다.",
     "finish": "끝내기",
     "voiceFailed": "음성을 시작하지 못했습니다. 글은 화면에 남습니다.",
+    "voiceCaptureMissed": "VEDA가 목소리를 듣지 못했습니다.",
+    "voiceCaptureDenied": "마이크가 차단되어 있습니다. 브라우저에서 허용한 뒤 다시 시도하세요.",
+    "voiceCaptureUnavailable": "이 브라우저에서는 음성 인식을 쓸 수 없습니다.",
     "sessionDone": "세션이 끝났습니다. 내일 다시 와서 자리 잡히게 하세요.",
     "startHint": "세션을 시작하면 VEDA의 목소리를 듣습니다.",
     "pausedHint": "일시 중지되었습니다. 「Démarrer」가 이 단계를 이어갑니다."

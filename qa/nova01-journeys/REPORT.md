@@ -322,3 +322,29 @@ Corrections :
 | Coupure dictée/voix, minuteur guidé, 44 px, eslint, tsc web | PASS |
 | Vitest, tsc mobile, webpack | NON RELANCÉ |
 | Navigateur, lecteur d'écran, voix réelle | NON TESTÉ |
+
+## Erreurs de sortie, micro et réseau — 2026-11-30
+
+Parent `fbac950321ac3ce2f63fc6c3accf88e6260ed401`. Claim `.coord/NOVA01-VIDA-LANGUE-ERREURS-20261130.claim`. `elevenlabs-client.ts` non édité. Le correctif d'annulation tardive reste sur `codex/x04-vida-langue-tts-cancel-20261029`, réservé pour revue.
+
+Défauts corrigés dans les fichiers de ce lot :
+
+- Quitter HoloTalk, Natif Instinct ou une session guidée appelle `stopSpeaking()`. La voix déjà lancée s'arrête. Une réponse ElevenLabs encore en transfert peut encore démarrer après coup : ce cas est dans le client réservé.
+- Dictée refusée (`not-allowed`, `service-not-allowed`, `audio-capture`) : « Le micro est bloqué. Autorise-le dans le navigateur, puis réessaie. » Un arrêt voulu (`aborted`) ne montre pas d'erreur. Les 16 locales ont les trois phrases.
+- Mobile guidé, HoloTalk et Natif Instinct n'affichent plus `Failed to fetch` ni un corps HTML. Le message produit court passe. Sinon : « Connexion perdue. Réessaie. » ou la phrase du parcours. L'API mobile fait de même pour un corps non JSON.
+
+### Preuves
+
+- PASS — `npx vitest run` sur `journey-contract`, `journey-continuity`, `profile-native`, `utils` : 4 fichiers, 23 tests, exit 0. Les assertions couvrent l'arrêt voulu, le micro refusé et `Failed to fetch`.
+- PASS — `npx eslint --max-warnings 0` sur les fichiers web touchés : exit 0. `useGuidedRun.ts` tient en 300 lignes. HoloTalk en 291.
+- PASS — `npx tsc --noEmit --pretty false --incremental false` : exit 0.
+- PASS — `cd mobile && npx tsc --noEmit --pretty false --incremental false` : exit 0. `cmp` des deux `journey-contract.ts` : identiques.
+- PASS — `npx next build --webpack` avec le `.env.local` canonique lié, ignoré par git : exit 0, 41 pages. Sans ce lien : `supabaseUrl is required` sur `/api/referral`, inchangé.
+- PASS — `next start` sur `127.0.0.1:3016`, puis processus arrêté, port libre. `GET /` → 307 `/fr`. `GET /fr/dashboard/sessions/holotalk` → 307 `/login?next=%2Ffr%2Fdashboard%2Fsessions%2Fholotalk`. `GET /de/dashboard/sessions/natif-instinct` → 307 `/login?next=%2Fde%2Fdashboard%2Fsessions%2Fnatif-instinct`. `GET /fr/login` → 200, champ email et « connexion ». Quatre POST sans session : 401 `{"error":"Non authentifié"}`.
+- NON TESTÉ — clic authentifié, lecteur d'écran, voix ElevenLabs réelle, simulateur Expo. Le client TTS réservé n'accepte toujours pas de débit.
+
+| Sujet | Classe |
+| --- | --- |
+| Sortie coupe la voix en cours, micro refusé, erreur mobile bornée, tests, tsc, eslint, build webpack, barrière login | PASS |
+| Annulation pendant le transfert ElevenLabs, débit web | BLOQUÉ — client X04 réservé |
+| Clic authentifié, voix réelle, Expo | NON TESTÉ |

@@ -106,6 +106,9 @@
     "offline": "接続が切れました。文章は残っています。",
     "finish": "終了",
     "voiceFailed": "音声を開始できませんでした。文章はそのまま表示されます。",
+    "voiceCaptureMissed": "VEDAは声を聞き取れませんでした。",
+    "voiceCaptureDenied": "マイクがブロックされています。ブラウザで許可してから、もう一度試してください。",
+    "voiceCaptureUnavailable": "このブラウザでは音声認識を使えません。",
     "sessionDone": "セッション終了。明日また来て、定着させましょう。",
     "startHint": "セッションを始めると VEDA の声が聞こえます。",
     "pausedHint": "一時停止中。「Démarrer」でこの段階を続けます。"

@@ -106,6 +106,9 @@
     "offline": "连接中断。你的文字已保留。",
     "finish": "结束",
     "voiceFailed": "语音没能开始。文字仍显示在屏幕上。",
+    "voiceCaptureMissed": "VEDA没有听清你的声音。",
+    "voiceCaptureDenied": "麦克风被阻止。请在浏览器中允许，然后重试。",
+    "voiceCaptureUnavailable": "此浏览器不提供语音识别。",
     "sessionDone": "本次结束。明天再来，让它沉淀一下。",
     "startHint": "开始本次，听听 VEDA。",
     "pausedHint": "已暂停。「Démarrer」会继续这一阶段。"

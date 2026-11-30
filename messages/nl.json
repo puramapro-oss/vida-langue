@@ -106,6 +106,9 @@
     "offline": "Verbinding verbroken. Je tekst blijft bewaard.",
     "finish": "Voltooien",
     "voiceFailed": "De stem kon niet starten. De tekst blijft zichtbaar.",
+    "voiceCaptureMissed": "VEDA heeft je stem niet opgevangen.",
+    "voiceCaptureDenied": "De microfoon is geblokkeerd. Sta hem toe in de browser en probeer opnieuw.",
+    "voiceCaptureUnavailable": "Spraakherkenning is niet beschikbaar in deze browser.",
     "sessionDone": "Sessie afgerond. Kom morgen terug om het te laten zakken.",
     "startHint": "Start de sessie om VEDA te horen.",
     "pausedHint": "Gepauzeerd. „Démarrer” gaat verder met deze fase."

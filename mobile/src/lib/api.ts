@@ -1,5 +1,5 @@
 import { API_URL } from './constants';
-import { confirmedSession } from './journey-contract';
+import { boundedNotice, confirmedSession } from './journey-contract';
 import { supabase } from './supabase';
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -27,14 +27,14 @@ export async function apiPost<T = unknown>(
 }
 
 async function errorMessage(res: Response): Promise<string> {
+  const fallback = `Erreur ${res.status}. Réessaie.`;
   const text = await res.text();
   try {
     const parsed = JSON.parse(text) as { error?: unknown };
-    if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+    return boundedNotice(parsed.error, fallback);
   } catch {
-    // The provider sent a plain-text failure.
+    return fallback;
   }
-  return text.trim() || `Erreur ${res.status}`;
 }
 
 export function progressLabel(saved: { xp: number } | null): string {

@@ -106,6 +106,9 @@
     "offline": "Bağlantı koptu. Metnin duruyor.",
     "finish": "Bitir",
     "voiceFailed": "Ses başlayamadı. Metin ekranda kalır.",
+    "voiceCaptureMissed": "VEDA sesini alamadı.",
+    "voiceCaptureDenied": "Mikrofon engelli. Tarayıcıda izin ver, sonra yeniden dene.",
+    "voiceCaptureUnavailable": "Bu tarayıcıda ses tanıma yok.",
     "sessionDone": "Oturum bitti. Yerleşmesi için yarın yine gel.",
     "startHint": "VEDA'yı duymak için oturumu başlat.",
     "pausedHint": "Duraklatıldı. « Démarrer » bu aşamayı sürdürür."

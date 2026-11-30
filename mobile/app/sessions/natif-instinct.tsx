@@ -15,7 +15,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { fetchPhonetic, logSession, progressLabel, type PhoneticResult } from '@/lib/api';
-import { shouldRecordProgress } from '@/lib/journey-contract';
+import { readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
 import { loadPhoneticDraft, savePhoneticDraft } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 
@@ -116,8 +116,7 @@ export default function NatifInstinct() {
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.name === 'AbortError') return;
-      const msg = e instanceof Error ? e.message : 'Erreur inconnue';
-      setError(`Impossible de décomposer pour le moment. ${msg}`);
+      setError(readableFailure(e, 'Impossible de décomposer pour le moment. Réessaie.'));
     } finally {
       if (abortRef.current === controller) setLoading(false);
     }

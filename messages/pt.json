@@ -106,6 +106,9 @@
     "offline": "Ligação perdida. O teu texto fica guardado.",
     "finish": "Terminar",
     "voiceFailed": "A voz não conseguiu começar. O texto fica no ecrã.",
+    "voiceCaptureMissed": "A VEDA não captou a tua voz.",
+    "voiceCaptureDenied": "O microfone está bloqueado. Autoriza-o no navegador e tenta de novo.",
+    "voiceCaptureUnavailable": "O reconhecimento de voz não está disponível neste navegador.",
     "sessionDone": "Sessão terminada. Volta amanhã para a fixar.",
     "startHint": "Começa a sessão para ouvir a VEDA.",
     "pausedHint": "Em pausa. « Démarrer » retoma esta fase."

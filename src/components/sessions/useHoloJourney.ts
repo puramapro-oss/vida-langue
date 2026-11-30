@@ -87,7 +87,10 @@ export function useHoloJourney() {
     writeDraft(browserStorage(), draftKey(user?.id, 'holotalk'), hasText ? serializeDraft(data) : null)
   }, [ready, persona, native, target, threads, user?.id])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => () => {
+    abortRef.current?.abort()
+    stopSpeaking()
+  }, [])
 
   function updateThread(personaId: string, next: HoloMessage[]) {
     setThreads((prev) => ({ ...prev, [personaId]: next }))
@@ -229,6 +232,9 @@ export function useHoloJourney() {
     accountLabel: missingAccount ? t('setAccountLanguages') : fromAccount ? t('accountLanguages') : null,
     resumedLabel: stamp ? t('resumed', { date: stamp }) : null,
     retryLabel: t('retry'),
+    voiceMissed: t('voiceCaptureMissed'),
+    voiceDenied: t('voiceCaptureDenied'),
+    voiceUnavailable: t('voiceCaptureUnavailable'),
     cancelLabel: t('cancel'),
     clearLabel: t('clear'),
     backLabel: t('backSessions'),

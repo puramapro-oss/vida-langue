@@ -106,6 +106,9 @@
     "offline": "Connection lost. Your text is kept.",
     "finish": "Finish",
     "voiceFailed": "Voice could not start. The text stays on screen.",
+    "voiceCaptureMissed": "VEDA did not catch your voice.",
+    "voiceCaptureDenied": "The microphone is blocked. Allow it in the browser, then try again.",
+    "voiceCaptureUnavailable": "Speech recognition is not available in this browser.",
     "sessionDone": "Session finished. Come back tomorrow to let it settle.",
     "startHint": "Start the session to hear VEDA.",
     "pausedHint": "Paused. “Démarrer” continues this phase."

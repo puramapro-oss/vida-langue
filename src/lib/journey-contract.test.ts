@@ -11,8 +11,11 @@ import {
   playbackRate,
   shouldRecordProgress,
   knownLanguage,
+  boundedNotice,
+  readableFailure,
   speakableText,
   speechLocale,
+  voiceCaptureOutcome,
   joinStoredDraft,
   journeyStorageKey,
   readChunked,
@@ -45,6 +48,17 @@ describe('confirmed session write', () => {
     expect(speakableText('   ')).toBeNull()
     expect(speakableText(null)).toBeNull()
     expect(speakableText('\n\n[VEDA a perdu le souffle]')).toBeNull()
+    expect(voiceCaptureOutcome('aborted')).toBe('stopped')
+    expect(voiceCaptureOutcome('not-allowed')).toBe('denied')
+    expect(voiceCaptureOutcome('audio-capture')).toBe('denied')
+    expect(voiceCaptureOutcome('no-speech')).toBe('missed')
+    expect(voiceCaptureOutcome(undefined)).toBe('missed')
+    expect(boundedNotice('Non authentifié', 'fallback')).toBe('Non authentifié')
+    expect(boundedNotice('Failed to fetch', 'fallback')).toBe('fallback')
+    expect(boundedNotice('<html>', 'fallback')).toBe('fallback')
+    expect(readableFailure(new Error('Failed to fetch'), 'Connexion perdue.')).toBe('Connexion perdue.')
+    expect(readableFailure(new Error('VEDA n\'a pas pu préparer cette phase.'), 'fallback'))
+      .toBe('VEDA n\'a pas pu préparer cette phase.')
     expect(speechLocale('ES')).toBe('es-ES')
     expect(speechLocale('fr-FR')).toBe('fr-FR')
     expect(speechLocale('xx')).toBe('en-US')

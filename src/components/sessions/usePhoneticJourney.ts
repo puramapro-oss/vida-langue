@@ -111,7 +111,10 @@ export function usePhoneticJourney() {
     writeDraft(browserStorage(), key, raw)
   }, [ready, phrase, native, target, activeLayer, result, user?.id])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => () => {
+    abortRef.current?.abort()
+    stopSpeaking()
+  }, [])
 
   async function submit(event?: FormEvent) {
     event?.preventDefault()

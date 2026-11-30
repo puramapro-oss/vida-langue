@@ -14,7 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Button, Card } from '@/components/ui/Button';
 import { SESSION_MODES } from '@/lib/constants';
 import { fetchGuidedSession, logSession, progressLabel } from '@/lib/api';
-import { acceptGuidedPreparation, guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, speakableText, speechLocale } from '@/lib/journey-contract';
+import { acceptGuidedPreparation, guidedElapsedSeconds, guidedPausedMs, guidedPlaybackRate, readableFailure, speakableText, speechLocale } from '@/lib/journey-contract';
 import { profileNativeCode } from '@/lib/profile-native';
 
 type Phase = { title: string; text: string; duration: number };
@@ -193,8 +193,7 @@ export default function GuidedSessionScreen() {
     } catch (e: unknown) {
       if (!acceptGuidedPreparation(runId, prepareSeq.current)) return;
       if (e instanceof Error && e.name === 'AbortError') return;
-      const msg = e instanceof Error ? e.message : 'Erreur';
-      setError(`Impossible de charger la session : ${msg}`);
+      setError(readableFailure(e, 'Connexion perdue. Réessaie.'));
     } finally {
       if (acceptGuidedPreparation(runId, prepareSeq.current)) {
         preparingRef.current = false;

@@ -106,6 +106,9 @@
     "offline": "Anslutningen bröts. Din text är kvar.",
     "finish": "Avsluta",
     "voiceFailed": "Rösten kunde inte starta. Texten stannar kvar.",
+    "voiceCaptureMissed": "VEDA fångade inte din röst.",
+    "voiceCaptureDenied": "Mikrofonen är blockerad. Tillåt den i webbläsaren och försök igen.",
+    "voiceCaptureUnavailable": "Röstigenkänning finns inte i den här webbläsaren.",
     "sessionDone": "Sessionen är slut. Kom tillbaka i morgon så att det fastnar.",
     "startHint": "Starta sessionen för att höra VEDA.",
     "pausedHint": "Pausad. ”Démarrer” fortsätter den här fasen."

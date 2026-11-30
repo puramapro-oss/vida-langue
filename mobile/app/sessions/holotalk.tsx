@@ -17,7 +17,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { Card } from '@/components/ui/Button';
 import { API_URL } from '@/lib/constants';
 import { logSession, progressLabel } from '@/lib/api';
-import { shouldRecordProgress } from '@/lib/journey-contract';
+import { readableFailure, shouldRecordProgress } from '@/lib/journey-contract';
 import { loadHoloDraft, saveHoloDraft, type HoloMessage } from '@/lib/journey-memory';
 import { profileNativeCode } from '@/lib/profile-native';
 import { supabase } from '@/lib/supabase';
@@ -205,9 +205,8 @@ export default function Holotalk() {
       }
     } catch (e: unknown) {
       if (e instanceof Error && e.name === 'AbortError') return;
-      const msg = e instanceof Error ? e.message : 'Erreur';
       remember(optimistic);
-      setError(`Impossible de répondre pour le moment 🌿 (${msg})`);
+      setError(readableFailure(e, 'Impossible de répondre pour le moment. Réessaie.'));
     } finally {
       if (abortRef.current === controller) setBusy(false);
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 100);

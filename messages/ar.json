@@ -106,6 +106,9 @@
     "offline": "انقطع الاتصال. نصك محفوظ.",
     "finish": "إنهاء",
     "voiceFailed": "تعذّر تشغيل الصوت. النص يبقى ظاهرًا.",
+    "voiceCaptureMissed": "لم تلتقط VEDA صوتك.",
+    "voiceCaptureDenied": "الميكروفون محظور. اسمح به في المتصفح ثم أعد المحاولة.",
+    "voiceCaptureUnavailable": "التعرف على الكلام غير متاح في هذا المتصفح.",
     "sessionDone": "انتهت الجلسة. عُد غدًا لتثبّتها.",
     "startHint": "ابدأ الجلسة لتسمع VEDA.",
     "pausedHint": "متوقف مؤقتًا. « Démarrer » يتابع هذه المرحلة."

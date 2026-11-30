@@ -12,6 +12,7 @@ import JourneyNotices from '@/components/sessions/JourneyNotices'
 import { useHoloJourney } from '@/components/sessions/useHoloJourney'
 import { stopSpeaking } from '@/lib/elevenlabs-client'
 import { readingDirection, speechLocale } from '@/lib/journey-continuity'
+import { voiceCaptureOutcome } from '@/lib/journey-contract'
 
 const PERSONAS = [
   { id: 'vendor', name: 'Vendeur de marché', emoji: '🥭', desc: 'Chaleureux, négocie, plaisante.' },
@@ -26,7 +27,7 @@ type VoiceCapture = {
   lang: string
   interimResults: boolean
   onresult: ((event: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null
-  onerror: (() => void) | null
+  onerror: ((event: { error?: string }) => void) | null
   onend: (() => void) | null
   start: () => void
   stop: () => void
@@ -75,7 +76,7 @@ export default function HoloTalkPage() {
     const host = window as unknown as { SpeechRecognition?: new () => VoiceCapture; webkitSpeechRecognition?: new () => VoiceCapture }
     const Recognition = host.SpeechRecognition ?? host.webkitSpeechRecognition
     if (!Recognition) {
-      toast.message('Reconnaissance vocale non disponible sur ce navigateur.')
+      toast.message(journey.voiceUnavailable)
       return
     }
     const rec = new Recognition()
@@ -86,11 +87,13 @@ export default function HoloTalkPage() {
       const transcript = event.results[0]?.[0]?.transcript ?? ''
       if (transcript) journey.setInput(transcript)
     }
-    rec.onerror = () => {
+    rec.onerror = (event) => {
       if (captureRef.current !== rec) return
       captureRef.current = null
       setListening(false)
-      toast.error('VEDA n\'a pas capté ta voix.')
+      const outcome = voiceCaptureOutcome(event?.error)
+      if (outcome === 'stopped') return
+      toast.error(outcome === 'denied' ? journey.voiceDenied : journey.voiceMissed)
     }
     rec.onend = () => {
       if (captureRef.current === rec) {
@@ -105,7 +108,7 @@ export default function HoloTalkPage() {
     } catch {
       captureRef.current = null
       setListening(false)
-      toast.error('VEDA n\'a pas capté ta voix.')
+      toast.error(journey.voiceMissed)
     }
   }
 

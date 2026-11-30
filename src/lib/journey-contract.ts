@@ -186,3 +186,29 @@ export function guidedStartKind(delivered: boolean, saved: boolean): 'resume' | 
   if (saved || !delivered) return 'fresh'
   return 'resume'
 }
+
+export type VoiceCaptureOutcome = 'stopped' | 'denied' | 'missed'
+
+/** A deliberate stop stays silent. A blocked microphone is not a missed phrase. */
+export function voiceCaptureOutcome(code: string | null | undefined): VoiceCaptureOutcome {
+  const value = (code ?? '').trim().toLowerCase()
+  if (value === 'aborted') return 'stopped'
+  if (value === 'not-allowed' || value === 'service-not-allowed' || value === 'audio-capture') {
+    return 'denied'
+  }
+  return 'missed'
+}
+
+/** Short product copy only. Network and markup from the engine stay off the screen. */
+export function boundedNotice(text: unknown, fallback: string): string {
+  if (typeof text !== 'string') return fallback
+  const message = text.trim()
+  if (!message || message.length > 180 || /[<>]/.test(message) || message.includes('\n')) return fallback
+  if (/^(failed to fetch|networkerror|network request failed|load failed)/i.test(message)) return fallback
+  return message
+}
+
+export function readableFailure(error: unknown, fallback: string): string {
+  if (!(error instanceof Error) || error.name === 'AbortError') return fallback
+  return boundedNotice(error.message, fallback)
+}

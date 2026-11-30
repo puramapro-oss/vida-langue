@@ -82,8 +82,8 @@ export function useGuidedRun({
     saveSeqRef.current += 1
     saveAbortRef.current?.abort()
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current)
+    stopSpeaking()
   }, [])
-
   const finish = useCallback(async () => {
     if (finishedRef.current) return
     abortRef.current?.abort()
