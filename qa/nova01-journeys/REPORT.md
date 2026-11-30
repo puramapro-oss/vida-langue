@@ -383,3 +383,11 @@ Corrections :
 | Webpack, barrière login de ce commit | NON RELANCÉ — disque plein |
 | Lecture ElevenLabs après annulation pendant le transfert, débit web | BLOQUÉ — client X04 |
 | Clic authentifié, voix réelle, Expo, push | NON TESTÉ |
+
+## Intégration — 2026-11-30
+
+Code `724c74ffe331a26a335208dfc7a7d8da9d5dcea9`. Branche locale `nova01/vida-langue-journeys`, sans upstream. `origin/main` `2865f4989b0001c6a359cadc084a0dd09f5a9e02` est ancêtre : 36 commits devant, 0 derrière.
+
+Destination autorisée et disponible : `origin` branche `nova01/vida-langue-journeys-pr`. Pas de force, `main` non modifié. Pull request : https://github.com/puramapro-oss/vida-langue/pull/1
+
+Le hash de la sauvegarde Hetzner est écrit dans le claim après ce commit, pour ne pas changer le SHA archivé.
