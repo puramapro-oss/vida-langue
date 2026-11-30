@@ -417,3 +417,19 @@ Défauts reproduits dans le code avant correction :
 | Webpack, navigateur | NON RELANCÉ — disque plein |
 | TTS tardif ElevenLabs, débit web | BLOQUÉ — client X04 |
 | Clic authentifié, voix réelle, Expo, GitNexus | NON TESTÉ |
+
+## Build sur SSD externe — 2026-11-30
+
+Le SSD interne est saturé. `env.zsh` de `/Volumes/PURAMA BACKUP/PURAMA-DEV-P8/` est chargé. Une écriture de sonde dans `TMPDIR` est sur `disk5s1`, monté sur `/Volumes/PURAMA BACKUP`.
+
+Le worktree d'origine n'est pas déplacé : fichiers sales étrangers, claim historique, et un reste `/private/tmp/nova01-vida-pr` laissé intact. Build détaché créé sur le SSD externe à `6ad6ed19fd0a157217a1d28d53b585601709b3a5`. `node_modules` et `.env.local` sont des liens vers les installations déjà présentes. Aucun `npm ci`.
+
+- PASS — `npx next build --webpack` : exit 0. Compilation 12,4 s. 41 pages statiques. `.next` 579 Mio sur `disk5s1`. Journal : `/Volumes/PURAMA BACKUP/PURAMA-DEV-P8/proofs/NOVA01-vida-langue-6ad6ed1/next-build-webpack.log`.
+- NON TESTÉ — clic authentifié, voix réelle, Expo, GitNexus.
+- BLOQUÉ — lecture ElevenLabs après annulation pendant le transfert. Client X04 réservé.
+
+| Sujet | Classe |
+| --- | --- |
+| Webpack sur SSD externe, 41 pages | PASS |
+| Clic authentifié, voix réelle, Expo, GitNexus | NON TESTÉ |
+| TTS tardif ElevenLabs | BLOQUÉ — client X04 |
